@@ -1,0 +1,135 @@
+---
+# =============================================================================
+# Configuration EZproxy - Variables de groupe / Group variables
+# =============================================================================
+# Ce fichier contient les variables configurables pour le rôle ezproxy.
+# Les valeurs par défaut sont définies dans defaults/main.yml.
+# Seules les variables surchargées ici seront prises en compte.
+#
+# This file contains configurable variables for the ezproxy role.
+# Default values are defined in defaults/main.yml.
+# Only overridden variables will be taken into account.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Réseau / Identité
+# Network / Identity
+# -----------------------------------------------------------------------------
+
+# URL publique de l'instance EZproxy (obligatoire)
+# Public URL of the EZproxy instance (required)
+ezproxy_url: "ezproxy.example.com"
+
+# Adresse IP d'écoute (0.0.0.0 pour écouter sur toutes les interfaces)
+# Listening IP address (0.0.0.0 to listen on all interfaces)
+ezproxy_ip: "0.0.0.0"
+
+# Ports HTTP et HTTPS / HTTP and HTTPS ports
+# ezproxy_port_http: "80"
+# ezproxy_port_https: "443"
+
+# -----------------------------------------------------------------------------
+# Installation
+# -----------------------------------------------------------------------------
+
+# Répertoire d'installation / Install directory
+# ezproxy_install_dir: "/opt/ezproxy"
+
+# Répertoire des logs / Log directory
+# ezproxy_log_dir: "/var/log/ezproxy"
+
+# Fichier PID / PID file
+# ezproxy_pid_file: "/var/run/ezproxy.pid"
+
+# Utilisateur système / System user
+# ezproxy_user: ezproxy
+
+# -----------------------------------------------------------------------------
+# Binaire EZproxy / EZproxy binary
+# -----------------------------------------------------------------------------
+# URLs de téléchargement du binaire et de son checksum SHA256.
+# Par défaut, le rôle récupère la dernière version depuis le site OCLC.
+# Download URLs for the binary and its SHA256 checksum.
+# By default, the role fetches the latest version from the OCLC website.
+# See: https://help.oclc.org/Library_Management/EZproxy/Install_and_update_EZproxy
+
+# URL du binaire EZproxy (Linux) / EZproxy binary URL (Linux)
+# ezproxy_bin_url: "https://help.oclc.org/@api/deki/files/9850/ezproxy-linux.bin?revision=10"
+
+# URL du fichier de checksum SHA256 / SHA256 checksum file URL
+# ezproxy_sha_url: "https://help.oclc.org/@api/deki/files/11977/ezproxy-linux-sha256.sum?revision=13"
+
+# Checksum SHA256 attendu (vide = récupération automatique)
+# Expected SHA256 checksum (empty = automatic fetch)
+# ezproxy_sha256: ""
+
+# -----------------------------------------------------------------------------
+# WSKey (Web Services Key)
+# -----------------------------------------------------------------------------
+# Clé d'authentification OCLC requise pour le fonctionnement d'EZproxy.
+# Il est fortement recommandé de stocker cette valeur avec Ansible Vault.
+# OCLC authentication key required for EZproxy operation.
+# It is strongly recommended to store this value with Ansible Vault.
+#
+# Exemple / Example:
+#   ansible-vault encrypt_string 'your-wskey-here' --name 'ezproxy_wskey'
+#
+ezproxy_wskey: !vault |
+  $ANSIBLE_VAULT;1.1;AES256
+  <your-encrypted-wskey-here>
+
+# Forcer la mise à jour de la WSKey / Force WSKey update
+# ezproxy_wskey_update: false
+
+# -----------------------------------------------------------------------------
+# Utilisateurs administrateurs / Administrator users (user.txt)
+# -----------------------------------------------------------------------------
+# Liste des comptes administrateurs locaux.
+# Les mots de passe devraient être chiffrés avec Ansible Vault.
+# List of local administrator accounts.
+# Passwords should be encrypted with Ansible Vault.
+#
+# Flags disponibles / Available flags: admin
+#
+ezproxy_admin_users:
+  - username: "admin"
+    password: !vault |
+      $ANSIBLE_VAULT;1.1;AES256
+      <your-encrypted-password-here>
+    flags: "admin"
+
+# -----------------------------------------------------------------------------
+# Authentification CAS / CAS authentication (optional)
+# -----------------------------------------------------------------------------
+# Active l'authentification CAS en complément ou remplacement des comptes locaux.
+# Enable CAS authentication alongside or instead of local accounts.
+
+# Activer CAS / Enable CAS (true/false)
+# ezproxy_cas_enabled: false
+
+# URL de login CAS / CAS login URL
+# ezproxy_cas_login_url: "https://cas.example.com/cas/login"
+
+# URL de validation du ticket CAS / CAS ticket validation URL
+# ezproxy_cas_service_validate_url: "https://cas.example.com/cas/serviceValidate"
+
+# -----------------------------------------------------------------------------
+# Stanzas (fichiers de configuration des bases de données)
+# Stanza files (database configuration files)
+# -----------------------------------------------------------------------------
+# Répertoire sur le noeud de contrôle contenant vos fichiers stanza.
+# Les stanzas sont disponibles sur :
+#   https://help.oclc.org/Library_Management/EZproxy/Database_stanzas
+#
+# Directory on the Ansible control node containing your stanza files.
+# Stanzas are available at:
+#   https://help.oclc.org/Library_Management/EZproxy/Database_stanzas
+#
+ezproxy_stanzas_dir: "/path/to/my/stanzas"
+ezproxy_includefiles:
+  - "cairn.txt"
+  - "ebscohost.txt"
+  - "jstor.txt"
+  - "openedition.txt"
+  - "sciencedirect.txt"
+  - "springerlink.txt"

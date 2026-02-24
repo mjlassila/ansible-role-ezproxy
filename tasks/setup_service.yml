@@ -1,0 +1,15 @@
+---
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
+- name: Install EZproxy service
+  become: true
+  ansible.builtin.command: "./ezproxy -si"
+  args:
+    chdir: "{{ ezproxy_install_dir }}"
+  register: ezproxy_si
+  changed_when: "'Created symbolic link' in ezproxy_si.stdout"
+  when: "not 'ezproxy.service' in ansible_facts.services"
+  notify:
+    - ezproxy | Reload systemd
+    - ezproxy | Restart EZproxy

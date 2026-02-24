@@ -1,0 +1,40 @@
+---
+- name: Deploy config.txt
+  ansible.builtin.template:
+    src: config.txt.j2
+    dest: "{{ ezproxy_install_dir }}/config.txt"
+    owner: "{{ ezproxy_user }}"
+    group: "{{ ezproxy_user }}"
+    mode: "0600"
+  notify: ezproxy | Restart EZproxy
+
+- name: Deploy user.txt
+  ansible.builtin.template:
+    src: user.txt.j2
+    dest: "{{ ezproxy_install_dir }}/user.txt"
+    owner: "{{ ezproxy_user }}"
+    group: "{{ ezproxy_user }}"
+    mode: "0600"
+  no_log: true
+  notify: ezproxy | Restart EZproxy
+
+- name: Create databases dir
+  ansible.builtin.file:
+    path: "{{ ezproxy_install_dir }}/databases"
+    state: directory
+    owner: "{{ ezproxy_user }}"
+    group: "{{ ezproxy_user }}"
+    mode: "0700"
+
+- name: Copy stanza files
+  ansible.builtin.copy:
+    src: "{{ ezproxy_stanzas_dir }}/{{ item }}"
+    dest: "{{ ezproxy_install_dir }}/databases/{{ item }}"
+    owner: "{{ ezproxy_user }}"
+    group: "{{ ezproxy_user }}"
+    mode: "0600"
+  loop: "{{ ezproxy_includefiles }}"
+  when:
+    - ezproxy_stanzas_dir | length > 0
+    - ezproxy_includefiles | length > 0
+  notify: ezproxy | Restart EZproxy

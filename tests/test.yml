@@ -1,0 +1,6 @@
+---
+- name: Test ezproxy role
+  hosts: localhost
+  become: true
+  roles:
+    - role: ansible-ezproxy

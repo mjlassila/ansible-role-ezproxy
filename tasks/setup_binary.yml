@@ -1,0 +1,61 @@
+---
+- name: Check if EZproxy binary already exists
+  ansible.builtin.stat:
+    path: "{{ ezproxy_install_dir }}/ezproxy"
+    checksum_algorithm: sha256
+  register: ezproxy_bin_stat
+
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
+# Stoppe EZproxy uniquement si installé et qu'une version différente est disponible
+# Stop EZproxy only if installed and a different version is available
+- name: Stop EZproxy (if installed)
+  ansible.builtin.systemd:
+    name: "ezproxy"
+    state: stopped
+  when:
+    - ezproxy_bin_stat.stat.exists
+    - ezproxy_bin_stat.stat.checksum != ezproxy_sha256
+    - "'ezproxy.service' in ansible_facts.services"
+
+- name: Stop EZproxy via binary (if service not installed yet)
+  ansible.builtin.command: "./ezproxy stop"
+  args:
+    chdir: "{{ ezproxy_install_dir }}"
+  register: ezproxy_stop
+  changed_when: "ezproxy_stop.rc == 0"
+  # EZproxy stop returns unpredictable exit codes even on success
+  failed_when: false
+  when:
+    - ezproxy_bin_stat.stat.exists
+    - ezproxy_bin_stat.stat.checksum != ezproxy_sha256
+    - "not 'ezproxy.service' in ansible_facts.services"
+
+# Installe ou met à jour le binaire EZproxy (vérification par checksum SHA256)
+# Install or update EZproxy binary (SHA256 checksum verification)
+- name: Download EZproxy binary
+  ansible.builtin.get_url:
+    url: "{{ ezproxy_bin_url }}"
+    dest: "{{ ezproxy_install_dir }}/ezproxy"
+    owner: "{{ ezproxy_user }}"
+    group: "{{ ezproxy_user }}"
+    mode: "0700"
+    checksum: "sha256:{{ ezproxy_sha256 }}"
+    backup: true
+  when: not ezproxy_bin_stat.stat.exists or ezproxy_bin_stat.stat.checksum != ezproxy_sha256
+  notify: ezproxy | Restart EZproxy
+
+# Reconstruit les fichiers manquants sans écraser les fichiers modifiés
+# Rebuild missing files without overwriting modified ones
+# The -m flag stands for "missing file replacement"
+- name: Create missing default files (-m)
+  become: true
+  become_user: "{{ ezproxy_user }}"
+  ansible.builtin.command: "./ezproxy -m"
+  args:
+    chdir: "{{ ezproxy_install_dir }}"
+  register: ezproxy_m
+  changed_when: "'There were no missing files to restore.' not in ezproxy_m.stdout"
+  failed_when: ezproxy_m.rc not in [0, 1] or "Unable to create" in ezproxy_m.stdout
+  notify: ezproxy | Restart EZproxy

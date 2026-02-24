@@ -1,0 +1,10 @@
+---
+- name: ezproxy | Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: ezproxy | Restart EZproxy
+  ansible.builtin.systemd:
+    name: "ezproxy"
+    state: restarted
+    enabled: true

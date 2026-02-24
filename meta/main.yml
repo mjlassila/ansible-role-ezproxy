@@ -1,0 +1,36 @@
+---
+galaxy_info:
+  role_name: ezproxy
+  namespace: gmanaud
+  author: gmanaud
+  description: >-
+    Install, update and configure EZproxy (self-hosted) on Linux.
+    EZproxy is an OCLC proxy server that enables libraries to provide
+    remote access to licensed electronic resources.
+  license: EUPL-1.2
+  min_ansible_version: "2.10"
+
+  platforms:
+    - name: EL
+      versions:
+        - "7"
+        - "8"
+        - "9"
+    - name: Ubuntu
+      versions:
+        - focal
+        - jammy
+        - noble
+    - name: Debian
+      versions:
+        - bullseye
+        - bookworm
+
+  galaxy_tags:
+    - ezproxy
+    - proxy
+    - oclc
+    - library
+    - academic
+
+dependencies: []

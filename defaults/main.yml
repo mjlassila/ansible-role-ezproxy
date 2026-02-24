@@ -1,0 +1,90 @@
+---
+# Réseau / identité
+# Network / identity
+ezproxy_url: "ezproxy.example.com"
+ezproxy_ip: "127.0.0.1"
+ezproxy_port_http: 80
+ezproxy_port_https: 443
+
+# Répertoires et fichiers / Directories and files
+ezproxy_install_dir: "/opt/ezproxy"
+ezproxy_log_dir: "/var/log/ezproxy"
+ezproxy_pid_file: "/var/run/ezproxy.pid"
+
+# Utilisateur système / System user
+ezproxy_user: ezproxy
+
+# Binaire EZproxy / EZproxy binary
+# Voir / See https://help.oclc.org/Library_Management/EZproxy/Install_and_update_EZproxy/Install_and_update_self-hosted_EZproxy
+ezproxy_bin_url: "https://help.oclc.org/@api/deki/files/9850/ezproxy-linux.bin?revision=10"
+ezproxy_sha_url: "https://help.oclc.org/@api/deki/files/11977/ezproxy-linux-sha256.sum?revision=13"
+ezproxy_sha256: ""
+
+# WSKey (à stocker dans un fichier chiffré / store in an encrypted vault file)
+ezproxy_wskey: ""
+
+# Forcer la mise à jour de la WSKey / Force WSKey update
+ezproxy_wskey_update: false
+
+# Administrateurs locaux dans user.txt / Local administrators in user.txt
+# ezproxy_admin_users:
+#   - username: "admin"
+#     password: "CHANGE_ME"  # à chiffrer avec Ansible Vault / encrypt with Ansible Vault
+#     flags: "admin"
+ezproxy_admin_users: []
+
+# Authentification CAS / CAS authentication
+ezproxy_cas_enabled: false
+ezproxy_cas_login_url: "https://cas.example.com/cas/login"
+ezproxy_cas_service_validate_url: "https://cas.example.com/cas/serviceValidate"
+
+# Options EZproxy / EZproxy options
+# Liste des directives Option incluses dans config.txt
+# List of Option directives included in config.txt
+ezproxy_options:
+  - ProxyByHostname
+  - SafariCookiePatch
+  - StatusUser
+  - ForceHTTPSAdmin
+  - LogUser
+  - AcceptX-Forwarded-For
+
+# Limites de sessions / Session limits
+ezproxy_max_lifetime: 120
+ezproxy_max_sessions: 500
+ezproxy_max_virtual_hosts: 2800
+
+# Audit et sécurité / Audit and security
+ezproxy_audit: "Most"
+ezproxy_audit_purge: 7
+ezproxy_intruder_ip_attempts: "-interval=5 -expires=15 20"
+ezproxy_intruder_user_attempts: "-interval=5 -expires=15 10"
+ezproxy_usage_limit: "-enforce -interval=15 -expires=120 -MB=300 Global"
+
+# Logs
+ezproxy_log_format: '%h %l %u %t "%r" %s %b'
+ezproxy_log_filters:
+  - "*.gif*"
+  - "*.jpg*"
+  - "*.png*"
+  - "*.ico*"
+  - "*robots.txt*"
+
+# Stanzas (fichiers de configuration des bases de données)
+# Stanza files (database configuration files)
+#
+# Répertoire sur le noeud de contrôle contenant vos stanzas.
+# Directory on the Ansible control node containing your stanza files.
+# Les stanzas sont disponibles sur / Stanzas are available at:
+#   https://help.oclc.org/Library_Management/EZproxy/Database_stanzas
+ezproxy_stanzas_dir: ""
+#
+# Liste des stanzas à inclure dans config.txt
+# List of stanza files to include in config.txt
+# Example:
+#   ezproxy_stanzas_dir: "/path/to/my/stanzas"
+#   ezproxy_includefiles:
+#     - "jstor.txt"
+#     - "springerlink.txt"
+#     - "sciencedirect.txt"
+ezproxy_includefiles: []

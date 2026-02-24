@@ -1,0 +1,8 @@
+---
+# Exemple de playbook pour le rôle gmanaud.ezproxy
+# Example playbook for the gmanaud.ezproxy role
+- name: EZproxy
+  hosts: ezproxy
+  become: true
+  roles:
+    - gmanaud.ezproxy

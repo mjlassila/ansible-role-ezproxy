@@ -1,0 +1,30 @@
+---
+- name: Validate required variables
+  ansible.builtin.assert:
+    that:
+      - ezproxy_url is defined
+      - ezproxy_url | length > 0
+      - ezproxy_install_dir is defined
+      - ezproxy_install_dir | length > 0
+    fail_msg: >-
+      Les variables ezproxy_url et ezproxy_install_dir doivent être définies et non vides.
+      Variables ezproxy_url and ezproxy_install_dir must be defined and non-empty.
+
+- name: Validate admin user entries
+  ansible.builtin.assert:
+    that:
+      - item.username is defined and item.username | length > 0
+      - item.password is defined and item.password | length > 0
+    fail_msg: "Each entry in ezproxy_admin_users must have username and password defined."
+  loop: "{{ ezproxy_admin_users }}"
+  no_log: true
+  when: ezproxy_admin_users | length > 0
+
+# Avertissement si la WSKey n'est pas définie
+# Warning if WSKey is not defined
+- name: Warn if WSKey is not set
+  ansible.builtin.debug:
+    msg: >-
+      ezproxy_wskey n'est pas définie. EZproxy ne fonctionnera pas sans WSKey valide.
+      ezproxy_wskey is not set. EZproxy will not work without a valid WSKey.
+  when: ezproxy_wskey | length == 0

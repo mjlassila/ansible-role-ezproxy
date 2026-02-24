@@ -1,0 +1,47 @@
+---
+# ACL is required for Ansible become_user with unprivileged users.
+# Using raw to avoid package manager detection issues across distributions.
+- name: Ensure ACL package is installed
+  ansible.builtin.raw: setfacl --version || apt-get install -y acl || yum install -y acl
+  changed_when: false
+
+- name: Fetch EZproxy SHA256 checksum from URL
+  ansible.builtin.uri:
+    url: "{{ ezproxy_sha_url }}"
+    return_content: true
+  register: ezproxy_sha_response
+  when: ezproxy_sha256 | length == 0
+
+- name: Set EZproxy SHA256 fact
+  ansible.builtin.set_fact:
+    ezproxy_sha256: "{{ ezproxy_sha_response.content.split()[0] }}"
+  when: ezproxy_sha256 | length == 0
+
+- name: Validate SHA256 checksum format
+  ansible.builtin.assert:
+    that:
+      - ezproxy_sha256 is regex('^[a-fA-F0-9]{64}$')
+    fail_msg: "Invalid SHA256 checksum: '{{ ezproxy_sha256 }}'"
+
+- name: Create EZproxy user
+  ansible.builtin.user:
+    name: "{{ ezproxy_user }}"
+    shell: /usr/sbin/nologin
+    create_home: false
+    system: true
+
+- name: Create install dir
+  ansible.builtin.file:
+    path: "{{ ezproxy_install_dir }}"
+    state: directory
+    owner: "{{ ezproxy_user }}"
+    group: "{{ ezproxy_user }}"
+    mode: "0700"
+
+- name: Create log dir
+  ansible.builtin.file:
+    path: "{{ ezproxy_log_dir }}"
+    state: directory
+    owner: "{{ ezproxy_user }}"
+    group: "{{ ezproxy_user }}"
+    mode: "0700"

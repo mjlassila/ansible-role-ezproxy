@@ -1,0 +1,241 @@
+# ansible-ezproxy
+
+[![License: EUPL-1.2](https://img.shields.io/badge/License-EUPL--1.2-blue.svg)](LICENSE)
+
+Ansible role to install, update and configure **EZproxy (self-hosted)** on Linux.
+
+[EZproxy](https://help.oclc.org/Library_Management/EZproxy) is an OCLC proxy server that enables libraries to provide remote access to licensed electronic resources.
+
+> **[Version française / French version](README.fr.md)**
+
+## Features
+
+- Automatic installation and update of the EZproxy binary (with SHA256 verification)
+- WSKey (Web Services Key) configuration
+- systemd service creation
+- Deployment of configuration files (`config.txt`, `user.txt`)
+- External stanza management (user-provided database configuration files)
+- Local and/or CAS authentication
+
+## Requirements
+
+- Ansible >= 2.10
+- Target server running Linux (tested on EL 7/8/9, Ubuntu 20.04/22.04/24.04, Debian 11/12)
+- Root access (`become: true`)
+- A valid OCLC WSKey ([get a WSKey](https://help.oclc.org/Library_Management/EZproxy/Install_and_update_EZproxy))
+
+## Installation
+
+```bash
+ansible-galaxy install gmanaud.ezproxy
+```
+
+Or add to your `requirements.yml`:
+
+```yaml
+roles:
+  - name: gmanaud.ezproxy
+```
+
+Then run:
+
+```bash
+ansible-galaxy install -r requirements.yml
+```
+
+## Role structure
+
+```
+ansible-ezproxy/
+├── defaults/main.yml         # Default variables
+├── handlers/main.yml         # Handlers (reload systemd, restart)
+├── meta/main.yml             # Galaxy metadata
+├── tasks/
+│   ├── main.yml              # Task orchestration
+│   ├── preflight.yml         # Pre-flight checks
+│   ├── setup_prepare.yml     # Preparation (user, directories, SHA256)
+│   ├── setup_binary.yml      # Binary install/update
+│   ├── setup_wskey.yml       # WSKey configuration
+│   ├── setup_service.yml     # systemd service creation
+│   └── configure.yml         # Config and stanza deployment
+├── templates/
+│   ├── config.txt.j2         # config.txt template
+│   └── user.txt.j2           # user.txt template
+├── examples/
+│   ├── playbook.yml          # Example playbook
+│   └── inventory/            # Example inventory
+├── tests/
+│   ├── inventory             # Test inventory
+│   └── test.yml              # Test playbook
+├── LICENSE                   # EUPL-1.2
+└── README.md
+```
+
+## Role Variables
+
+All variables are defined in `defaults/main.yml` with their defaults. Override them in your `group_vars` or `host_vars`.
+
+A complete example inventory is available in `examples/inventory/`.
+
+### Network / identity
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `ezproxy_url` | Public URL (`Name` directive) | `ezproxy.example.com` |
+| `ezproxy_ip` | Listening IP (`Interface` directive) | `127.0.0.1` |
+| `ezproxy_port_http` | HTTP port (`LoginPort`) | `80` |
+| `ezproxy_port_https` | HTTPS port (`LoginPortSSL`) | `443` |
+
+### Directories and files
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `ezproxy_install_dir` | Install directory | `/opt/ezproxy` |
+| `ezproxy_log_dir` | Log directory | `/var/log/ezproxy` |
+| `ezproxy_pid_file` | PID file path | `/var/run/ezproxy.pid` |
+| `ezproxy_user` | System user | `ezproxy` |
+
+### Binary
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `ezproxy_bin_url` | Binary download URL | OCLC URL |
+| `ezproxy_sha_url` | SHA256 checksum URL | OCLC URL |
+| `ezproxy_sha256` | Expected SHA256 (empty = auto-fetch) | `""` |
+
+### Authentication
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `ezproxy_wskey` | OCLC WSKey (encrypt with Ansible Vault) | `""` |
+| `ezproxy_wskey_update` | Force WSKey update | `false` |
+| `ezproxy_admin_users` | Local admin accounts (list) | `[]` |
+| `ezproxy_cas_enabled` | Enable CAS authentication | `false` |
+| `ezproxy_cas_login_url` | CAS login URL | `https://cas.example.com/cas/login` |
+| `ezproxy_cas_service_validate_url` | CAS validation URL | `https://cas.example.com/cas/serviceValidate` |
+
+### EZproxy options
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `ezproxy_options` | List of `Option` directives | `[ProxyByHostname, SafariCookiePatch, ...]` |
+| `ezproxy_max_lifetime` | Max session lifetime (minutes) | `120` |
+| `ezproxy_max_sessions` | Max concurrent sessions | `500` |
+| `ezproxy_max_virtual_hosts` | Max virtual hosts | `2800` |
+
+### Audit and security
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `ezproxy_audit` | Audit level | `Most` |
+| `ezproxy_audit_purge` | Audit purge (days) | `7` |
+| `ezproxy_intruder_ip_attempts` | IP intrusion detection settings | `-interval=5 -expires=15 20` |
+| `ezproxy_intruder_user_attempts` | User intrusion detection settings | `-interval=5 -expires=15 10` |
+| `ezproxy_usage_limit` | Usage limit settings | `-enforce -interval=15 -expires=120 -MB=300 Global` |
+
+### Logs
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `ezproxy_log_format` | Log format string | `%h %l %u %t "%r" %s %b` |
+| `ezproxy_log_filters` | List of log filter patterns | `[*.gif*, *.jpg*, *.png*, *.ico*, *robots.txt*]` |
+
+### Stanzas
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `ezproxy_stanzas_dir` | Path to stanza files on the Ansible control node | `""` |
+| `ezproxy_includefiles` | List of stanza filenames to include in `config.txt` | `[]` |
+
+> **Note:** This role does not ship any stanza files. You must provide your own stanza files and point `ezproxy_stanzas_dir` to the directory containing them. Stanzas for most vendors are available on the [OCLC stanza database](https://help.oclc.org/Library_Management/EZproxy/Database_stanzas).
+
+## Usage
+
+### 1. Install the role
+
+```bash
+ansible-galaxy install gmanaud.ezproxy
+```
+
+### 2. Prepare your inventory
+
+Copy the example inventory and adapt it:
+
+```bash
+cp -r examples/inventory/ inventories/production/
+```
+
+Edit `inventories/production/hosts.yml` and `inventories/production/group_vars/ezproxy/main.yml` with your values.
+
+### 3. Prepare your stanzas
+
+Create a directory for your stanza files and download the ones you need from the [OCLC stanza database](https://help.oclc.org/Library_Management/EZproxy/Database_stanzas):
+
+```bash
+mkdir stanzas/
+# Download/create your stanza files in this directory
+```
+
+Then configure the variables in your inventory:
+
+```yaml
+ezproxy_stanzas_dir: "{{ playbook_dir }}/stanzas"
+ezproxy_includefiles:
+  - "jstor.txt"
+  - "springerlink.txt"
+  - "sciencedirect.txt"
+```
+
+### 4. Encrypt sensitive data
+
+Use Ansible Vault to protect your WSKey and passwords:
+
+```bash
+# Encrypt the WSKey
+ansible-vault encrypt_string 'your-wskey' --name 'ezproxy_wskey'
+
+# Encrypt an admin password
+ansible-vault encrypt_string 'your-password' --name 'password'
+```
+
+### 5. Create a playbook
+
+```yaml
+---
+- name: EZproxy
+  hosts: ezproxy
+  become: true
+  roles:
+    - gmanaud.ezproxy
+```
+
+### 6. Run the playbook
+
+```bash
+ansible-playbook -i inventories/production/hosts.yml playbook.yml --ask-vault-pass
+```
+
+## Updating EZproxy
+
+The role compares the SHA256 checksum of the installed binary with the available version:
+
+- If `ezproxy_sha256` is set, this value is used as reference.
+- Otherwise, the checksum is fetched automatically from `ezproxy_sha_url`.
+- If the checksum differs, the role stops EZproxy, downloads the new version and restarts the service.
+
+Simply re-run the playbook to trigger the update.
+
+## License
+
+[EUPL-1.2](LICENSE)
+
+## Author
+
+[gmanaud](https://galaxy.ansible.com/ui/standalone/roles/gmanaud/ezproxy/)
+
+## Documentation
+
+- [EZproxy official documentation (OCLC)](https://help.oclc.org/Library_Management/EZproxy)
+- [Stanzas by vendor](https://help.oclc.org/Library_Management/EZproxy/Database_stanzas)
+- [Install and update](https://help.oclc.org/Library_Management/EZproxy/Install_and_update_EZproxy)
+- [config.txt directives](https://help.oclc.org/Library_Management/EZproxy/Configure_resources)

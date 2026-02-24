@@ -1,0 +1,23 @@
+---
+- name: Check if WSKey already exists
+  ansible.builtin.stat:
+    path: "{{ ezproxy_install_dir }}/wskey.key"
+  register: ezproxy_wskey_stat
+
+# Définir ezproxy_wskey_update=true pour forcer la mise à jour de la clé
+# Set ezproxy_wskey_update=true to force key update
+- name: Install or update WSKey
+  become: true
+  become_user: "{{ ezproxy_user }}"
+  ansible.builtin.command: "./ezproxy -k {{ ezproxy_wskey }}"
+  args:
+    chdir: "{{ ezproxy_install_dir }}"
+  register: ezproxy_k
+  # Always changed: task only runs when key is missing or update is forced
+  changed_when: true
+  failed_when: "'key file was invalid' in ezproxy_k.stdout"
+  when:
+    - (not ezproxy_wskey_stat.stat.exists) or (ezproxy_wskey_update | bool)
+    - ezproxy_wskey | length > 0
+  no_log: true
+  notify: ezproxy | Restart EZproxy

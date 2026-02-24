@@ -1,0 +1,52 @@
+##  For more information on this file, see:
+##          http://www.oclc.org/support/documentation/ezproxy/cfg/
+##                                   AND
+##          http://www.oclc.org/support/documentation/ezproxy/db/
+
+##  In this file, lines starting with # are comments.  The lines starting
+##  with ##  are meant solely as comments, whereas the lines starting with
+##  only # are followed by example entries.
+
+
+##  PLEASE NOTE: IF YOU CHANGE THIS FILE, you must restart EZproxy to make
+##  those changes take effect. == see http://www.oclc.org/support/documentation/ezproxy/restart.htm
+
+
+# ****************************EZproxy options *****************************************
+
+Name {{ ezproxy_url }}
+Interface {{ ezproxy_ip }}
+{% for opt in ezproxy_options %}
+Option {{ opt }}
+{% endfor %}
+
+LoginPort {{ ezproxy_port_http }}
+LoginPortSSL {{ ezproxy_port_https }}
+
+MaxLifetime {{ ezproxy_max_lifetime }}
+MaxSessions {{ ezproxy_max_sessions }}
+MaxVirtualHosts {{ ezproxy_max_virtual_hosts }}
+
+Audit {{ ezproxy_audit }}
+AuditPurge {{ ezproxy_audit_purge }}
+IntruderIPAttempts {{ ezproxy_intruder_ip_attempts }}
+IntruderUserAttempts {{ ezproxy_intruder_user_attempts }}
+UsageLimit {{ ezproxy_usage_limit }}
+
+LogFormat {{ ezproxy_log_format }}
+LogFile -strftime {{ ezproxy_log_dir }}/ezp%Y%m.log
+LogSPU  -strftime {{ ezproxy_log_dir }}/spu%Y%m.log {{ ezproxy_log_format }}
+
+{% for f in ezproxy_log_filters %}
+LogFilter {{ f }}
+{% endfor %}
+
+RunAs {{ ezproxy_user }}
+PidFile {{ ezproxy_pid_file }}
+
+# **************************** Database Definitions *****************************************
+##  See http://www.oclc.org/support/documentation/ezproxy/db/default.htm
+
+{% for f in ezproxy_includefiles %}
+IncludeFile databases/{{ f }}
+{% endfor %}
