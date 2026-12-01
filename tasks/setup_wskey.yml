@@ -9,13 +9,20 @@
 - name: Install or update WSKey
   become: true
   become_user: "{{ ezproxy_user }}"
-  ansible.builtin.command: "./ezproxy -k {{ ezproxy_wskey }}"
-  args:
+  ansible.builtin.command:
+    argv:
+      - ./ezproxy
+      - -k
+      - "{{ ezproxy_wskey }}"
     chdir: "{{ ezproxy_install_dir }}"
+    expand_argument_vars: "{{ false if ansible_version.full is version('2.16', '>=') else omit }}"
   register: ezproxy_k
   # Always changed: task only runs when key is missing or update is forced
   changed_when: true
-  failed_when: "'key file was invalid' in ezproxy_k.stdout"
+  failed_when: >-
+    ezproxy_k.rc != 0 or
+    'key file was invalid' in (ezproxy_k.stdout | lower) or
+    'key file was invalid' in (ezproxy_k.stderr | lower)
   when:
     - (not ezproxy_wskey_stat.stat.exists) or (ezproxy_wskey_update | bool)
     - ezproxy_wskey | length > 0

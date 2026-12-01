@@ -20,7 +20,8 @@ Ansible role to install, update and configure **EZproxy (self-hosted)** on Linux
 ## Requirements
 
 - Ansible >= 2.10
-- Target server running Linux (tested on EL 7/8/9, Ubuntu 20.04/22.04/24.04, Debian 11/12)
+- Target server running Linux with systemd. The role targets EL 7–10, Ubuntu 20.04/22.04/24.04, and Debian 11/12.
+- For RHEL 10 and AlmaLinux 10, use a maintained ansible-core release supporting Python 3.12 on managed nodes (for example 2.21) and the target's system Python. The target needs access to its package repositories for `acl` and `python3-libselinux` and to the configured EZproxy download URLs. Use an OCLC EZproxy binary supported on your target OS and architecture.
 - Root access (`become: true`)
 - A valid OCLC WSKey ([get a WSKey](https://help.oclc.org/Library_Management/EZproxy/Install_and_update_EZproxy))
 
@@ -48,7 +49,7 @@ ansible-galaxy install -r requirements.yml
 ```
 ansible-ezproxy/
 ├── defaults/main.yml         # Default variables
-├── handlers/main.yml         # Handlers (reload systemd, restart)
+├── handlers/main.yml         # Handler (restart EZproxy)
 ├── meta/main.yml             # Galaxy metadata
 ├── tasks/
 │   ├── main.yml              # Task orchestration
@@ -192,10 +193,10 @@ Use Ansible Vault to protect your WSKey and passwords:
 
 ```bash
 # Encrypt the WSKey
-ansible-vault encrypt_string 'your-wskey' --name 'ezproxy_wskey'
+ansible-vault encrypt_string --prompt --name ezproxy_wskey
 
 # Encrypt an admin password
-ansible-vault encrypt_string 'your-password' --name 'password'
+ansible-vault encrypt_string --prompt --name vault_ezproxy_admin_password
 ```
 
 ### 5. Create a playbook
@@ -221,7 +222,7 @@ The role compares the SHA256 checksum of the installed binary with the available
 
 - If `ezproxy_sha256` is set, this value is used as reference.
 - Otherwise, the checksum is fetched automatically from `ezproxy_sha_url`.
-- If the checksum differs, the role stops EZproxy, downloads the new version and restarts the service.
+- If the checksum differs, the role downloads and verifies the new binary before stopping EZproxy. It then replaces the binary and restores the service.
 
 Simply re-run the playbook to trigger the update.
 

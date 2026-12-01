@@ -24,15 +24,15 @@
     - ezproxy
     - ezproxy_install
 
-- name: Setup EZproxy service
-  ansible.builtin.import_tasks: setup_service.yml
-  tags:
-    - ezproxy
-    - ezproxy_install
-
 # Configure EZproxy
 - name: Deploy configuration and stanzas
   ansible.builtin.import_tasks: configure.yml
   tags:
     - ezproxy
     - ezproxy_configure
+
+- name: Setup EZproxy service
+  ansible.builtin.import_tasks: setup_service.yml
+  tags:
+    - ezproxy
+    - ezproxy_install

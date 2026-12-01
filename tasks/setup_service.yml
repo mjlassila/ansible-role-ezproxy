@@ -1,15 +1,22 @@
 ---
-- name: Gather service facts
+- name: Detect the installed EZproxy service
   ansible.builtin.service_facts:
 
-- name: Install EZproxy service
-  become: true
-  ansible.builtin.command: "./ezproxy -si"
-  args:
+- name: Register the vendor EZproxy service
+  ansible.builtin.command:
+    argv:
+      - ./ezproxy
+      - -si
     chdir: "{{ ezproxy_install_dir }}"
-  register: ezproxy_si
-  changed_when: "'Created symbolic link' in ezproxy_si.stdout"
-  when: "not 'ezproxy.service' in ansible_facts.services"
-  notify:
-    - ezproxy | Reload systemd
-    - ezproxy | Restart EZproxy
+  when: >-
+    'ezproxy.service' not in ansible_facts.services or
+    ansible_facts.services['ezproxy.service'].status | default('') == 'not-found'
+  changed_when: true
+  register: ezproxy_service_registration
+
+- name: Enable and start EZproxy
+  ansible.builtin.systemd:
+    name: ezproxy.service
+    daemon_reload: "{{ ezproxy_service_registration is changed }}"
+    enabled: true
+    state: started
