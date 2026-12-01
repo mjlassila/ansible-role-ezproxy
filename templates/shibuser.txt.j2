@@ -1,0 +1,11 @@
+# Select a login identifier from the attributes released by the configured IdP.
+If !(auth:issuer eq "{{ ezproxy_shibboleth_idp_url }}");
+  Deny login.htm
+Set login:loguser = ""
+{% for attribute in ezproxy_shibboleth_login_attributes | reverse %}
+If auth:"{{ attribute }}" ne "";
+  Set login:loguser = auth:"{{ attribute }}"
+{% endfor %}
+If login:loguser eq "";
+  Deny login.htm
+Group Default

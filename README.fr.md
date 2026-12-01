@@ -15,7 +15,7 @@ Rôle Ansible pour installer, mettre à jour et configurer **EZproxy (self-hoste
 - Création du service systemd
 - Déploiement de la configuration (`config.txt`, `user.txt`)
 - Gestion externe des stanzas (fichiers de configuration des bases de données fournis par l'utilisateur)
-- Authentification locale et/ou CAS
+- Authentification locale, CAS ou Shibboleth (SAML 2.0)
 
 ## Prérequis
 
@@ -149,6 +149,12 @@ Un inventaire d'exemple complet est disponible dans `examples/inventory/`.
 | `ezproxy_includefiles` | Liste des noms de fichiers stanza à inclure dans `config.txt` | `[]` |
 
 > **Note :** Ce rôle ne fournit aucun fichier stanza. Vous devez fournir vos propres fichiers stanza et configurer `ezproxy_stanzas_dir` vers le répertoire les contenant. Les stanzas pour la plupart des fournisseurs sont disponibles sur la [base de stanzas OCLC](https://help.oclc.org/Library_Management/EZproxy/Database_stanzas).
+
+### Shibboleth (SAML 2.0)
+
+Pour activer Shibboleth, définissez `ezproxy_shibboleth_enabled: true`, `ezproxy_shibboleth_idp_url` (l’identifiant exact de l’émetteur), `ezproxy_shibboleth_metadata_url` (l’URL HTTPS des métadonnées) et `ezproxy_shibboleth_sp_entity_id` (l’identifiant d’EZproxy). Enregistrez les métadonnées du SP auprès de l’IdP et configurez l’IdP pour signer les assertions SAML.
+
+Par défaut, EZproxy utilise `eduPersonPrincipalName`, puis `uid`, comme identifiant de connexion dans les journaux. Pour ajouter des attributs ou changer leur priorité, définissez `ezproxy_shibboleth_login_attributes` avec leurs valeurs SAML `Name` dans l’ordre souhaité. L’IdP doit transmettre ces attributs à EZproxy. Consultez l’inventaire d’exemple pour les OID.
 
 ## Utilisation
 

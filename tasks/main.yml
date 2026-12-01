@@ -4,6 +4,7 @@
   tags:
     - ezproxy
     - ezproxy_preflight
+    - ezproxy_configure
 
 # Install / Update EZproxy
 - name: Prepare environment (user, directories, SHA256)
