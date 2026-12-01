@@ -38,9 +38,11 @@ IntruderIPAttempts {{ ezproxy_intruder_ip_attempts }}
 IntruderUserAttempts {{ ezproxy_intruder_user_attempts }}
 UsageLimit {{ ezproxy_usage_limit }}
 
-LogFormat {{ ezproxy_log_format }}
+{% set log_statistical_groups = (ezproxy_shibboleth_enabled | bool) and (ezproxy_shibboleth_log_groups | bool) %}
+{% set group_log_field = ' "%{ezproxy-groups}i"' if log_statistical_groups and ('%{ezproxy-groups}i' not in (ezproxy_log_format | lower)) else '' %}
+LogFormat {{ ezproxy_log_format }}{{ group_log_field }}
 LogFile -strftime {{ ezproxy_log_dir }}/ezp%Y%m.log
-LogSPU  -strftime {{ ezproxy_log_dir }}/spu%Y%m.log {{ ezproxy_log_format }}
+LogSPU  -strftime {{ ezproxy_log_dir }}/spu%Y%m.log {{ ezproxy_log_format }}{{ group_log_field }}
 
 {% for f in ezproxy_log_filters %}
 LogFilter {{ f }}
@@ -52,6 +54,9 @@ PidFile {{ ezproxy_pid_file }}
 # **************************** Database Definitions *****************************************
 ##  See http://www.oclc.org/support/documentation/ezproxy/db/default.htm
 
+{% if log_statistical_groups %}
+Group {{ (['Default'] + (ezproxy_shibboleth_log_group_map.values() | list)) | join('+') }}
+{% endif %}
 {% for f in ezproxy_includefiles %}
 IncludeFile databases/{{ f }}
 {% endfor %}

@@ -133,6 +133,22 @@ Use the exact issuer entity ID from the IdP metadata for `ezproxy_shibboleth_idp
 
 EZproxy uses the first nonempty configured attribute as its login log identifier and denies assertions without one. To add or prioritize attributes, supply an ordered list of their SAML `Name` values. The IdP must release those attributes to EZproxy. The list above is the default.
 
+#### Statistical group logging
+
+Enable statistical group logging and map the values sent by your IdP to EZproxy group names:
+
+```yaml
+ezproxy_shibboleth_log_groups: true
+ezproxy_shibboleth_log_groups_attribute: "urn:mace:dir:attribute-def:ou"
+ezproxy_shibboleth_log_group_map:
+  "Faculty of Engineering": Engineering
+  "University Library": Library
+```
+
+The role declares `Default` and every mapped group in one `Group` directive before the database stanzas. Every managed resource is available to every declared group. Each Shibboleth session keeps `Default` and joins each mapped group whose value appears in the assertion. A missing attribute or an unmapped value leaves the session in `Default`.
+
+The request and SPU logs use EZproxy’s native `%{ezproxy-groups}i` field. If the field is absent from `ezproxy_log_format`, the role appends it. Supply flat stanza files in this mode. Preflight rejects stanza-level `Group` and nested `IncludeFile` directives so they cannot override the shared group policy.
+
 ### EZproxy options
 
 | Variable | Description | Default |
