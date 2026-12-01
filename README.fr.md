@@ -20,7 +20,8 @@ Rôle Ansible pour installer, mettre à jour et configurer **EZproxy (self-hoste
 ## Prérequis
 
 - Ansible >= 2.10
-- Serveur cible sous Linux (testé sur EL 7/8/9, Ubuntu 20.04/22.04/24.04, Debian 11/12)
+- Serveur cible sous Linux avec systemd. Le rôle cible EL 7 à 10, Ubuntu 20.04/22.04/24.04 et Debian 11/12.
+- Pour RHEL 10 et AlmaLinux 10, utilisez une version maintenue d’ansible-core compatible avec Python 3.12 sur les nœuds gérés (par exemple 2.21) et le Python système de la cible. La cible doit accéder à ses dépôts pour installer `acl` et `python3-libselinux`, ainsi qu’aux URL de téléchargement d’EZproxy. Utilisez un binaire OCLC EZproxy compatible avec le système et l’architecture de la cible.
 - Accès root (`become: true`)
 - Une WSKey OCLC valide ([obtenir une WSKey](https://help.oclc.org/Library_Management/EZproxy/Install_and_update_EZproxy))
 
@@ -48,7 +49,7 @@ ansible-galaxy install -r requirements.yml
 ```
 ansible-ezproxy/
 ├── defaults/main.yml         # Variables par défaut
-├── handlers/main.yml         # Handlers (reload systemd, restart)
+├── handlers/main.yml         # Handler (restart EZproxy)
 ├── meta/main.yml             # Métadonnées Galaxy
 ├── tasks/
 │   ├── main.yml              # Orchestration des tâches
@@ -192,10 +193,10 @@ Utilisez Ansible Vault pour protéger la WSKey et les mots de passe :
 
 ```bash
 # Chiffrer la WSKey
-ansible-vault encrypt_string 'votre-wskey' --name 'ezproxy_wskey'
+ansible-vault encrypt_string --prompt --name ezproxy_wskey
 
 # Chiffrer un mot de passe admin
-ansible-vault encrypt_string 'mot-de-passe' --name 'password'
+ansible-vault encrypt_string --prompt --name vault_ezproxy_admin_password
 ```
 
 ### 5. Créer un playbook
@@ -221,7 +222,7 @@ Le rôle compare le SHA256 du binaire installé avec celui de la version disponi
 
 - Si `ezproxy_sha256` est renseigné, cette valeur est utilisée comme référence.
 - Sinon, le checksum est récupéré automatiquement depuis `ezproxy_sha_url`.
-- Si le checksum diffère du binaire installé, le rôle stoppe EZproxy, télécharge la nouvelle version et redémarre le service.
+- Si le checksum diffère, le rôle télécharge et vérifie le nouveau binaire avant d’arrêter EZproxy. Il remplace ensuite le binaire et rétablit le service.
 
 Il suffit de relancer le playbook pour déclencher la mise à jour.
 

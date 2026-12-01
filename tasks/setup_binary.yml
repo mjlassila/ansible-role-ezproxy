@@ -5,46 +5,67 @@
     checksum_algorithm: sha256
   register: ezproxy_bin_stat
 
-- name: Gather service facts
-  ansible.builtin.service_facts:
-
-# Stoppe EZproxy uniquement si installé et qu'une version différente est disponible
-# Stop EZproxy only if installed and a different version is available
-- name: Stop EZproxy (if installed)
-  ansible.builtin.systemd:
-    name: "ezproxy"
-    state: stopped
+- name: Deploy a verified EZproxy binary when the checksum differs
   when:
-    - ezproxy_bin_stat.stat.exists
-    - ezproxy_bin_stat.stat.checksum != ezproxy_sha256
-    - "'ezproxy.service' in ansible_facts.services"
+    - not ansible_check_mode
+    - (ezproxy_bin_stat.stat.checksum | default('')) != (ezproxy_sha256 | lower)
+  block:
+    - name: Allocate a temporary file for the download
+      ansible.builtin.tempfile:
+        state: file
+        suffix: .ezproxy
+      register: ezproxy_staged_binary
 
-- name: Stop EZproxy via binary (if service not installed yet)
-  ansible.builtin.command: "./ezproxy stop"
-  args:
-    chdir: "{{ ezproxy_install_dir }}"
-  register: ezproxy_stop
-  changed_when: "ezproxy_stop.rc == 0"
-  # EZproxy stop returns unpredictable exit codes even on success
-  failed_when: false
-  when:
-    - ezproxy_bin_stat.stat.exists
-    - ezproxy_bin_stat.stat.checksum != ezproxy_sha256
-    - "not 'ezproxy.service' in ansible_facts.services"
+    - name: Download and verify EZproxy before stopping the service
+      ansible.builtin.get_url:
+        url: "{{ ezproxy_bin_url }}"
+        dest: "{{ ezproxy_staged_binary.path }}"
+        mode: "0700"
+        checksum: "sha256:{{ ezproxy_sha256 | lower }}"
 
-# Installe ou met à jour le binaire EZproxy (vérification par checksum SHA256)
-# Install or update EZproxy binary (SHA256 checksum verification)
-- name: Download EZproxy binary
-  ansible.builtin.get_url:
-    url: "{{ ezproxy_bin_url }}"
-    dest: "{{ ezproxy_install_dir }}/ezproxy"
-    owner: "{{ ezproxy_user }}"
-    group: "{{ ezproxy_user }}"
-    mode: "0700"
-    checksum: "sha256:{{ ezproxy_sha256 }}"
-    backup: true
-  when: not ezproxy_bin_stat.stat.exists or ezproxy_bin_stat.stat.checksum != ezproxy_sha256
-  notify: ezproxy | Restart EZproxy
+    - name: Gather service facts for the existing installation
+      ansible.builtin.service_facts:
+      when: ezproxy_bin_stat.stat.exists
+
+    - name: Stop the managed EZproxy service before replacing the binary
+      ansible.builtin.systemd:
+        name: ezproxy.service
+        state: stopped
+      when:
+        - ezproxy_bin_stat.stat.exists
+        - "'ezproxy.service' in ansible_facts.services"
+        - ansible_facts.services['ezproxy.service'].status | default('') != 'not-found'
+
+    - name: Stop a legacy EZproxy process without a registered systemd unit
+      ansible.builtin.command:
+        argv:
+          - ./ezproxy
+          - stop
+        chdir: "{{ ezproxy_install_dir }}"
+      register: ezproxy_stop
+      changed_when: ezproxy_stop.rc == 0
+      # Legacy EZproxy stop can return a nonzero exit code when already stopped.
+      failed_when: false
+      when:
+        - ezproxy_bin_stat.stat.exists
+        - "'ezproxy.service' not in ansible_facts.services or ansible_facts.services['ezproxy.service'].status | default('') == 'not-found'"
+
+    - name: Replace the installed binary
+      ansible.builtin.copy:
+        src: "{{ ezproxy_staged_binary.path }}"
+        dest: "{{ ezproxy_install_dir }}/ezproxy"
+        remote_src: true
+        owner: "{{ ezproxy_user }}"
+        group: "{{ ezproxy_user }}"
+        mode: preserve
+        backup: true
+      notify: ezproxy | Restart EZproxy
+  always:
+    - name: Remove the staged binary
+      ansible.builtin.file:
+        path: "{{ ezproxy_staged_binary.path }}"
+        state: absent
+      when: ezproxy_staged_binary.path is defined
 
 # Reconstruit les fichiers manquants sans écraser les fichiers modifiés
 # Rebuild missing files without overwriting modified ones

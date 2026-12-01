@@ -22,7 +22,7 @@ ezproxy_url: "ezproxy.example.com"
 
 # Adresse IP d'écoute (0.0.0.0 pour écouter sur toutes les interfaces)
 # Listening IP address (0.0.0.0 to listen on all interfaces)
-ezproxy_ip: "0.0.0.0"
+# ezproxy_ip: "0.0.0.0"
 
 # Ports HTTP et HTTPS / HTTP and HTTPS ports
 # ezproxy_port_http: "80"
@@ -72,11 +72,9 @@ ezproxy_ip: "0.0.0.0"
 # It is strongly recommended to store this value with Ansible Vault.
 #
 # Exemple / Example:
-#   ansible-vault encrypt_string 'your-wskey-here' --name 'ezproxy_wskey'
+#   ansible-vault encrypt_string --prompt --name ezproxy_wskey
 #
-ezproxy_wskey: !vault |
-  $ANSIBLE_VAULT;1.1;AES256
-  <your-encrypted-wskey-here>
+# Add the encrypted ezproxy_wskey variable here before deployment.
 
 # Forcer la mise à jour de la WSKey / Force WSKey update
 # ezproxy_wskey_update: false
@@ -91,12 +89,10 @@ ezproxy_wskey: !vault |
 #
 # Flags disponibles / Available flags: admin
 #
-ezproxy_admin_users:
-  - username: "admin"
-    password: !vault |
-      $ANSIBLE_VAULT;1.1;AES256
-      <your-encrypted-password-here>
-    flags: "admin"
+# ezproxy_admin_users:
+#   - username: "admin"
+#     password: "{{ vault_ezproxy_admin_password }}"
+#     flags: "admin"
 
 # -----------------------------------------------------------------------------
 # Authentification CAS / CAS authentication (optional)
@@ -125,11 +121,11 @@ ezproxy_admin_users:
 # Stanzas are available at:
 #   https://help.oclc.org/Library_Management/EZproxy/Database_stanzas
 #
-ezproxy_stanzas_dir: "/path/to/my/stanzas"
-ezproxy_includefiles:
-  - "cairn.txt"
-  - "ebscohost.txt"
-  - "jstor.txt"
-  - "openedition.txt"
-  - "sciencedirect.txt"
-  - "springerlink.txt"
+# ezproxy_stanzas_dir: "/path/to/my/stanzas"
+# ezproxy_includefiles:
+#   - "cairn.txt"
+#   - "ebscohost.txt"
+#   - "jstor.txt"
+#   - "openedition.txt"
+#   - "sciencedirect.txt"
+#   - "springerlink.txt"

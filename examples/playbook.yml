@@ -4,5 +4,6 @@
 - name: EZproxy
   hosts: ezproxy
   become: true
+  gather_facts: true
   roles:
     - gmanaud.ezproxy

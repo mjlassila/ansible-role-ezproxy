@@ -1,9 +1,23 @@
 ---
-# ACL is required for Ansible become_user with unprivileged users.
-# Using raw to avoid package manager detection issues across distributions.
-- name: Ensure ACL package is installed
-  ansible.builtin.raw: setfacl --version || apt-get install -y acl || yum install -y acl
-  changed_when: false
+- name: Require a Linux target running systemd
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['system'] == 'Linux'
+      - ansible_facts['service_mgr'] == 'systemd'
+    fail_msg: EZproxy deployment requires a Linux target running systemd.
+
+- name: Ensure ACL support for unprivileged become
+  ansible.builtin.package:
+    name: acl
+    state: present
+
+- name: Install system Python SELinux bindings on Enterprise Linux 10
+  ansible.builtin.dnf:
+    name: python3-libselinux
+    state: present
+  when:
+    - ansible_facts['os_family'] == 'RedHat'
+    - ansible_facts['distribution_major_version'] | int >= 10
 
 - name: Fetch EZproxy SHA256 checksum from URL
   ansible.builtin.uri:
@@ -14,7 +28,7 @@
 
 - name: Set EZproxy SHA256 fact
   ansible.builtin.set_fact:
-    ezproxy_sha256: "{{ ezproxy_sha_response.content.split()[0] }}"
+    ezproxy_sha256: "{{ (ezproxy_sha_response.content.split() | first | default('')) | lower }}"
   when: ezproxy_sha256 | length == 0
 
 - name: Validate SHA256 checksum format
@@ -23,10 +37,16 @@
       - ezproxy_sha256 is regex('^[a-fA-F0-9]{64}$')
     fail_msg: "Invalid SHA256 checksum: '{{ ezproxy_sha256 }}'"
 
+- name: Create EZproxy group
+  ansible.builtin.group:
+    name: "{{ ezproxy_user }}"
+    system: true
+
 - name: Create EZproxy user
   ansible.builtin.user:
     name: "{{ ezproxy_user }}"
-    shell: /usr/sbin/nologin
+    group: "{{ ezproxy_user }}"
+    shell: /bin/false
     create_home: false
     system: true
 
