@@ -41,6 +41,46 @@
         fail_msg: Each login attribute must be a SAML Attribute Name such as a URN or URI.
       loop: "{{ ezproxy_shibboleth_login_attributes }}"
 
+    - name: Validate Shibboleth statistical groups
+      when: ezproxy_shibboleth_log_groups | bool
+      block:
+        - name: Require an attribute name and a nonempty group map
+          ansible.builtin.assert:
+            that:
+              - ezproxy_shibboleth_log_groups_attribute is string
+              - ezproxy_shibboleth_log_groups_attribute is regex('[a-zA-Z0-9][a-zA-Z0-9_.:/@#%+~-]*', match_type='fullmatch')
+              - ezproxy_shibboleth_log_group_map is mapping
+              - ezproxy_shibboleth_log_group_map | length > 0
+            fail_msg: Configure a SAML Attribute Name and map its expected values to EZproxy group names.
+
+        - name: Check that each group mapping can be written as EZproxy syntax
+          ansible.builtin.assert:
+            that:
+              - item.key is string
+              - item.key | trim | length > 0
+              - item.key.isprintable()
+              - >-
+                '"' not in item.key and '\\' not in item.key
+              - item.value is string
+              - item.value is regex('[A-Za-z0-9][A-Za-z0-9_-]*', match_type='fullmatch')
+              - item.value | lower != 'default'
+            fail_msg: Use a plain SAML attribute value and a group name made of letters, digits, underscores or hyphens. Default is reserved.
+          loop: "{{ ezproxy_shibboleth_log_group_map | dict2items }}"
+
+        - name: Require unique statistical group names
+          ansible.builtin.assert:
+            that:
+              - ezproxy_shibboleth_log_group_map.values() | unique | length == ezproxy_shibboleth_log_group_map | length
+            fail_msg: Use distinct EZproxy group names for the configured SAML attribute values.
+
+        - name: Require flat stanzas with no group overrides
+          ansible.builtin.assert:
+            that:
+              - ezproxy_stanzas_dir | length > 0
+              - lookup('ansible.builtin.file', ezproxy_stanzas_dir ~ '/' ~ item) is not search('(?im)^[ \t]*(Group|IncludeFile)([ \t]|$)')
+            fail_msg: "Statistical groups require flat stanzas without Group or IncludeFile directives. Check {{ item }}."
+          loop: "{{ ezproxy_includefiles }}"
+
 # Avertissement si la WSKey n'est pas définie
 # Warning if WSKey is not defined
 - name: Warn if WSKey is not set

@@ -156,6 +156,12 @@ Pour activer Shibboleth, définissez `ezproxy_shibboleth_enabled: true`, `ezprox
 
 Par défaut, EZproxy utilise `eduPersonPrincipalName`, puis `uid`, comme identifiant de connexion dans les journaux. Pour ajouter des attributs ou changer leur priorité, définissez `ezproxy_shibboleth_login_attributes` avec leurs valeurs SAML `Name` dans l’ordre souhaité. L’IdP doit transmettre ces attributs à EZproxy. Consultez l’inventaire d’exemple pour les OID.
 
+#### Journalisation des groupes statistiques
+
+Activez `ezproxy_shibboleth_log_groups` et associez les valeurs SAML aux noms de groupes EZproxy avec `ezproxy_shibboleth_log_group_map`. L’attribut par défaut est `urn:mace:dir:attribute-def:ou` et peut être modifié avec `ezproxy_shibboleth_log_groups_attribute`.
+
+Les sessions Shibboleth restent membres de `Default` et rejoignent les groupes correspondant aux valeurs reçues. Toutes les ressources gérées sont accessibles à chacun des groupes déclarés. Le champ natif `%{ezproxy-groups}i` enregistre les groupes dans les journaux de requêtes et SPU. Utilisez des stanzas sans directives `Group` ni inclusions imbriquées.
+
 ## Utilisation
 
 ### 1. Installer le rôle

@@ -9,3 +9,9 @@ If auth:"{{ attribute }}" ne "";
 If login:loguser eq "";
   Deny login.htm
 Group Default
+{% if ezproxy_shibboleth_log_groups | bool %}
+{% for attribute_value, group_name in ezproxy_shibboleth_log_group_map.items() %}
+If Any(auth:"{{ ezproxy_shibboleth_log_groups_attribute }}", "{{ attribute_value }}");
+  Group +{{ group_name }}
+{% endfor %}
+{% endif %}
