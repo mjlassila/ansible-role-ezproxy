@@ -23,6 +23,11 @@ Option {{ opt }}
 LoginPort {{ ezproxy_port_http }}
 LoginPortSSL {{ ezproxy_port_https }}
 
+{% if ezproxy_shibboleth_enabled | bool %}
+Option ForceHTTPSLogin
+ShibbolethMetadata -EntityID={{ ezproxy_shibboleth_sp_entity_id }} -File=shibboleth-idp-metadata.xml -SignAssertion=true -URL={{ ezproxy_shibboleth_metadata_url }}
+{% endif %}
+
 MaxLifetime {{ ezproxy_max_lifetime }}
 MaxSessions {{ ezproxy_max_sessions }}
 MaxVirtualHosts {{ ezproxy_max_virtual_hosts }}

@@ -8,6 +8,16 @@
     mode: "0600"
   notify: ezproxy | Restart EZproxy
 
+- name: Deploy Shibboleth login rules
+  ansible.builtin.template:
+    src: shibuser.txt.j2
+    dest: "{{ ezproxy_install_dir }}/shibuser.txt"
+    owner: "{{ ezproxy_user }}"
+    group: "{{ ezproxy_user }}"
+    mode: "0600"
+  when: ezproxy_shibboleth_enabled | bool
+  notify: ezproxy | Restart EZproxy
+
 - name: Deploy user.txt
   ansible.builtin.template:
     src: user.txt.j2

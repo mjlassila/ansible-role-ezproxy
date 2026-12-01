@@ -15,7 +15,7 @@ Ansible role to install, update and configure **EZproxy (self-hosted)** on Linux
 - systemd service creation
 - Deployment of configuration files (`config.txt`, `user.txt`)
 - External stanza management (user-provided database configuration files)
-- Local and/or CAS authentication
+- Local and/or CAS authentication or Shibboleth (SAML 2.0)
 
 ## Requirements
 
@@ -114,6 +114,24 @@ A complete example inventory is available in `examples/inventory/`.
 | `ezproxy_cas_enabled` | Enable CAS authentication | `false` |
 | `ezproxy_cas_login_url` | CAS login URL | `https://cas.example.com/cas/login` |
 | `ezproxy_cas_service_validate_url` | CAS validation URL | `https://cas.example.com/cas/serviceValidate` |
+
+### Shibboleth (SAML 2.0)
+
+Set these variables in the `ezproxy` inventory group to enable Shibboleth:
+
+```yaml
+ezproxy_shibboleth_enabled: true
+ezproxy_shibboleth_idp_url: "https://idp.example.org/idp/shibboleth"
+ezproxy_shibboleth_metadata_url: "https://idp.example.org/idp/metadata"
+ezproxy_shibboleth_sp_entity_id: "https://ezproxy.example.com/shibboleth"
+ezproxy_shibboleth_login_attributes:
+  - "urn:oid:1.3.6.1.4.1.5923.1.1.1.6"  # eduPersonPrincipalName
+  - "urn:oid:0.9.2342.19200300.100.1.1"  # uid
+```
+
+Use the exact issuer entity ID from the IdP metadata for `ezproxy_shibboleth_idp_url`. It can differ from both the metadata URL and the SSO endpoint. Register EZproxy's SP metadata with the IdP and configure the IdP to issue signed SAML assertions for that SP. EZproxy needs working HTTPS and access to the metadata URL.
+
+EZproxy uses the first nonempty configured attribute as its login log identifier and denies assertions without one. To add or prioritize attributes, supply an ordered list of their SAML `Name` values. The IdP must release those attributes to EZproxy. The list above is the default.
 
 ### EZproxy options
 

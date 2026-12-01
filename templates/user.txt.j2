@@ -32,3 +32,9 @@ LoginURL {{ ezproxy_cas_login_url }}
 ServiceValidateURL {{ ezproxy_cas_service_validate_url }}
 /CAS
 {% endif %}
+
+{% if ezproxy_shibboleth_enabled | bool %}
+::Shibboleth
+IDP20 {{ ezproxy_shibboleth_idp_url }}
+/Shibboleth
+{% endif %}

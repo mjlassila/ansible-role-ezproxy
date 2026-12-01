@@ -20,6 +20,27 @@
   no_log: true
   when: ezproxy_admin_users | length > 0
 
+- name: Validate Shibboleth settings
+  when: ezproxy_shibboleth_enabled | bool
+  block:
+    - name: Require Shibboleth URLs and an ordered attribute list
+      ansible.builtin.assert:
+        that:
+          - ezproxy_shibboleth_idp_url is regex('https?://[a-zA-Z0-9._~:/?#@!$&()*+,;=%-]+', match_type='fullmatch')
+          - ezproxy_shibboleth_metadata_url is regex('https://[a-zA-Z0-9._~:/?#@!$&()*+,;=%-]+', match_type='fullmatch')
+          - ezproxy_shibboleth_sp_entity_id is regex('https?://[a-zA-Z0-9._~:/?#@!$&()*+,;=%-]+', match_type='fullmatch')
+          - ezproxy_shibboleth_login_attributes | type_debug == 'list'
+          - ezproxy_shibboleth_login_attributes | length > 0
+        fail_msg: Configure IdP and SP entity URLs, an HTTPS metadata URL and at least one SAML login attribute.
+
+    - name: Validate each SAML login attribute name
+      ansible.builtin.assert:
+        that:
+          - item is string
+          - item is regex('[a-zA-Z0-9][a-zA-Z0-9_.:/@#%+~-]*', match_type='fullmatch')
+        fail_msg: Each login attribute must be a SAML Attribute Name such as a URN or URI.
+      loop: "{{ ezproxy_shibboleth_login_attributes }}"
+
 # Avertissement si la WSKey n'est pas définie
 # Warning if WSKey is not defined
 - name: Warn if WSKey is not set
