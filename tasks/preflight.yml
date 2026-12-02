@@ -10,6 +10,43 @@
       Les variables ezproxy_url et ezproxy_install_dir doivent être définies et non vides.
       Variables ezproxy_url and ezproxy_install_dir must be defined and non-empty.
 
+- name: Validate F5 backend-facing proxy addresses
+  when: ezproxy_f5_enabled | bool
+  block:
+    - name: Require a list of F5 addresses
+      ansible.builtin.assert:
+        that:
+          - ezproxy_f5_proxy_addresses | type_debug == 'list'
+          - ezproxy_f5_proxy_addresses | select('string') | list | length == ezproxy_f5_proxy_addresses | length
+        fail_msg: Set ezproxy_f5_proxy_addresses to a list of individual IP address strings, or an empty list for TCP passthrough.
+
+    - name: Check that the F5 addresses are individual unicast IPs
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - -c
+          - |
+            import ipaddress
+            import json
+            import sys
+
+            for value in json.load(sys.stdin):
+                try:
+                    address = ipaddress.ip_address(value)
+                except ValueError:
+                    address = None
+                if (
+                    address is None or address.is_unspecified or address.is_multicast
+                    or "%" in value or value == "255.255.255.255"
+                ):
+                    sys.exit(f"Invalid F5 proxy address {value!r}. Supply an individual IPv4 or IPv6 unicast address.")
+        stdin: "{{ ezproxy_f5_proxy_addresses | to_json }}"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+      when: ezproxy_f5_proxy_addresses | length > 0
+
 - name: Validate admin user entries
   ansible.builtin.assert:
     that:
