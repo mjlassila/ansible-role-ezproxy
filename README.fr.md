@@ -87,6 +87,12 @@ Un inventaire d'exemple complet est disponible dans `examples/inventory/`.
 | `ezproxy_port_http` | Port HTTP (directive `LoginPort`) | `80` |
 | `ezproxy_port_https` | Port HTTPS (directive `LoginPortSSL`) | `443` |
 
+### Répartition de charge avec F5 BIG-IP
+
+Activez `ezproxy_f5_enabled`, utilisez le nom DNS public du serveur virtuel pour `ezproxy_url` et l’adresse locale du membre du pool pour `ezproxy_ip`. Pour un relais TCP qui conserve l’adresse du client, laissez `ezproxy_f5_proxy_addresses` vide. Pour un pont TLS, indiquez les adresses self ou SNAT individuelles de BIG-IP vues par EZproxy, configurez BIG-IP pour remplacer `X-Forwarded-For` par l’adresse réelle du client et limitez l’accès au serveur EZproxy à BIG-IP.
+
+Configurez la persistance des sessions sur BIG-IP, par exemple selon l’adresse source. Les cookies de connexion EZproxy habituels restent utilisés. Le routage BIG-IP ne requiert pas `ExtraLoginCookie`.
+
 ### Répertoires et fichiers
 
 | Variable | Description | Défaut |

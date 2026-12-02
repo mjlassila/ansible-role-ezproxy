@@ -17,8 +17,16 @@
 Name {{ ezproxy_url }}
 Interface {{ ezproxy_ip }}
 {% for opt in ezproxy_options %}
+{% if not (ezproxy_f5_enabled | bool) or (opt | trim | lower) != 'acceptx-forwarded-for' %}
 Option {{ opt }}
+{% endif %}
 {% endfor %}
+{% if (ezproxy_f5_enabled | bool) and (ezproxy_f5_proxy_addresses | length > 0) %}
+RemoteIPHeader X-Forwarded-For
+{% for address in ezproxy_f5_proxy_addresses %}
+RemoteIPInternalProxy {{ address }}
+{% endfor %}
+{% endif %}
 
 LoginPort {{ ezproxy_port_http }}
 LoginPortSSL {{ ezproxy_port_https }}

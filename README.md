@@ -87,6 +87,15 @@ A complete example inventory is available in `examples/inventory/`.
 | `ezproxy_port_http` | HTTP port (`LoginPort`) | `80` |
 | `ezproxy_port_https` | HTTPS port (`LoginPortSSL`) | `443` |
 
+### F5 BIG-IP load balancing
+
+Set `ezproxy_f5_enabled: true` and set `ezproxy_url` to the public DNS name on the F5 virtual server. Set `ezproxy_ip` to the local pool-member address and keep the public and backend listener ports aligned. Point the public name and EZproxy’s proxied hostnames at the virtual server. Use certificates that cover those names.
+
+- For TCP passthrough with client source IP preservation, leave `ezproxy_f5_proxy_addresses: []`. EZproxy uses the connection source IP.
+- For TLS bridging with server-side TLS, list the individual F5 self or SNAT IP addresses seen by EZproxy in `ezproxy_f5_proxy_addresses`. Configure BIG-IP to overwrite `X-Forwarded-For` with the actual client IP. EZproxy trusts the header from the listed peers. Restrict backend listener access to BIG-IP.
+
+Configure BIG-IP to keep each session on a single backend, for example through source-address persistence shared across the virtual servers used by that session. The role leaves normal EZproxy login cookies in use and requires no `ExtraLoginCookie` for F5 routing.
+
 ### Directories and files
 
 | Variable | Description | Default |

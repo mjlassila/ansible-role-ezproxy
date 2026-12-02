@@ -29,6 +29,18 @@ ezproxy_url: "ezproxy.example.com"
 # ezproxy_port_https: "443"
 
 # -----------------------------------------------------------------------------
+# F5 BIG-IP (optional)
+# -----------------------------------------------------------------------------
+# Use the public virtual server's DNS name for ezproxy_url and set ezproxy_ip
+# to the local pool-member address.
+# ezproxy_f5_enabled: true
+# Empty list for TCP passthrough with source IP preservation.
+# For TLS bridging, list the F5 backend-facing self or SNAT IP addresses:
+# ezproxy_f5_proxy_addresses:
+#   - "192.0.2.10"
+#   - "2001:db8::10"
+
+# -----------------------------------------------------------------------------
 # Installation
 # -----------------------------------------------------------------------------
 
