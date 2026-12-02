@@ -89,12 +89,49 @@ A complete example inventory is available in `examples/inventory/`.
 
 ### F5 BIG-IP load balancing
 
-Set `ezproxy_f5_enabled: true` and set `ezproxy_url` to the public DNS name on the F5 virtual server. Set `ezproxy_ip` to the local pool-member address and keep the public and backend listener ports aligned. Point the public name and EZproxy’s proxied hostnames at the virtual server. Use certificates that cover those names.
+This TLS bridging example uses `proxy.uni.edu` as the public proxy name and `proxy1.uni.edu` and `proxy2.uni.edu` as backend pool members. BIG-IP terminates browser TLS and opens a separate TLS connection to the selected EZproxy server. Replace the documentation IP addresses with your own.
 
-- For TCP passthrough with client source IP preservation, leave `ezproxy_f5_proxy_addresses: []`. EZproxy uses the connection source IP.
-- For TLS bridging with server-side TLS, list the individual F5 self or SNAT IP addresses seen by EZproxy in `ezproxy_f5_proxy_addresses`. Configure BIG-IP to overwrite `X-Forwarded-For` with the actual client IP. EZproxy trusts the header from the listed peers. Restrict backend listener access to BIG-IP.
+#### Ansible inventory
 
-Configure BIG-IP to keep each session on a single backend, for example through source-address persistence shared across the virtual servers used by that session. The role leaves normal EZproxy login cookies in use and requires no `ExtraLoginCookie` for F5 routing.
+Set each server’s `ezproxy_ip` to the local pool-member address that EZproxy should listen on. The role’s default listener address is loopback, so set a reachable address for each pool member. Add more servers under the same inventory group as needed.
+
+```yaml
+# inventory/hosts.yml
+all:
+  children:
+    ezproxy:
+      hosts:
+        proxy1.uni.edu:
+          ezproxy_ip: "192.0.2.51"
+        proxy2.uni.edu:
+          ezproxy_ip: "192.0.2.52"
+```
+
+Ansible connects to each inventory hostname by default. If SSH uses a different address or hostname, set `ansible_host` on that entry.
+
+```yaml
+# inventory/group_vars/ezproxy/main.yml
+ezproxy_url: "proxy.uni.edu"
+ezproxy_port_http: 80
+ezproxy_port_https: 443
+
+ezproxy_f5_enabled: true
+ezproxy_f5_proxy_addresses:
+  - "192.0.2.10"
+  - "192.0.2.11"
+```
+
+Both backends use the public hostname in `ezproxy_url`. The two addresses under `ezproxy_f5_proxy_addresses` are example **BIG-IP backend source IPs**, such as self or SNAT IPs. Use the individual IPv4 or IPv6 addresses that EZproxy sees as connection sources, including addresses used during failover. The role accepts literal IP addresses for this list. The pool-member addresses belong in `ezproxy_ip`.
+
+#### BIG-IP and DNS
+
+1. Configure the HTTPS virtual server for `proxy.uni.edu:443` with pool members `192.0.2.51:443` and `192.0.2.52:443`. Keep public and backend listener ports aligned for traffic sent to EZproxy.
+2. Point `proxy.uni.edu` and wildcard DNS `*.proxy.uni.edu` to the public virtual IP. Install a certificate with both names as SANs on the BIG-IP **Client SSL** profile. For proxy-by-hostname URLs, the wildcard covers one label, such as `www-jstor-org.proxy.uni.edu`. If needed, add `HttpsHyphens` to the existing `ezproxy_options` list to generate that hostname form.
+3. Configure the **Server SSL** profile to re-encrypt traffic and validate the certificates presented by the EZproxy backends. Preserve the original HTTP `Host` header and overwrite `X-Forwarded-For` with the actual client IP. EZproxy trusts that header from the listed BIG-IP source IPs.
+4. Configure BIG-IP to keep each session on a single backend, for example with source-address persistence shared across the virtual servers used by that session. Normal EZproxy login cookies remain in use. BIG-IP routing requires no `ExtraLoginCookie`.
+5. Restrict direct access to the backend listener ports to BIG-IP. If administrators need per-node access to EZproxy’s `/admin` page, deny management endpoints on the public virtual server and provide a private management path to each node, restricted to the management network or admin VPN. Keep EZproxy administrator authentication enabled.
+
+For **TCP passthrough with client source IP preservation**, leave `ezproxy_f5_proxy_addresses: []`. EZproxy terminates TLS and uses the connection source IP.
 
 ### Directories and files
 
