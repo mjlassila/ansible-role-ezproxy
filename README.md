@@ -179,21 +179,18 @@ Use the exact issuer entity ID from the IdP metadata for `ezproxy_shibboleth_idp
 
 EZproxy uses the first nonempty configured attribute as its login log identifier and denies assertions without one. To add or prioritize attributes, supply an ordered list of their SAML `Name` values. The IdP must release those attributes to EZproxy. The list above is the default.
 
-#### Statistical group logging
+#### Logging a SAML attribute for statistics
 
-Enable statistical group logging and map the values sent by your IdP to EZproxy group names:
+Enable this option to log the organizational units released by your IdP. To log another attribute, set its SAML `Name` in `ezproxy_shibboleth_log_groups_attribute`.
 
 ```yaml
 ezproxy_shibboleth_log_groups: true
 ezproxy_shibboleth_log_groups_attribute: "urn:mace:dir:attribute-def:ou"
-ezproxy_shibboleth_log_group_map:
-  "Faculty of Engineering": Engineering
-  "University Library": Library
 ```
 
-The role declares `Default` and every mapped group in one `Group` directive before the database stanzas. Every managed resource is available to every declared group. Each Shibboleth session keeps `Default` and joins each mapped group whose value appears in the assertion. A missing attribute or an unmapped value leaves the session in `Default`.
+At login, EZproxy stores all values in `session:shibgroups`, separated by `|`. For example, two units appear as `"Faculty of Engineering|University Library"`. The role appends `"%{session:shibgroups}e"` to both `LogFormat` and `LogSPU` unless `ezproxy_log_format` already contains the field. The attribute is optional and has no effect on access. Shibboleth sessions keep `Default`, and the role leaves database group rules unchanged.
 
-The request and SPU logs use EZproxy’s native `%{ezproxy-groups}i` field. If the field is absent from `ezproxy_log_format`, the role appends it. Supply flat stanza files in this mode. Preflight rejects stanza-level `Group` and nested `IncludeFile` directives so they cannot override the shared group policy.
+**Upgrading** — Remove `ezproxy_shibboleth_log_group_map` from your inventory. Logs now include all released values, including those absent from the old map. If you added `%{ezproxy-groups}i` to a custom format for these statistics, replace it with `%{session:shibgroups}e`.
 
 ### EZproxy options
 
