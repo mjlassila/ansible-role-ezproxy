@@ -86,6 +86,14 @@
           - ezproxy_shibboleth_log_groups_attribute is regex('[a-zA-Z0-9][a-zA-Z0-9_.:/@#%+~-]*', match_type='fullmatch')
         fail_msg: Configure a SAML Attribute Name for statistical logging, such as a URN or URI.
 
+    - name: Validate the number of SAML attribute values to log
+      when: ezproxy_shibboleth_log_groups | bool
+      ansible.builtin.assert:
+        that:
+          - ezproxy_shibboleth_log_groups_max_values is integer
+          - ezproxy_shibboleth_log_groups_max_values > 0
+        fail_msg: Set ezproxy_shibboleth_log_groups_max_values to a positive integer.
+
 # Avertissement si la WSKey n'est pas définie
 # Warning if WSKey is not defined
 - name: Warn if WSKey is not set

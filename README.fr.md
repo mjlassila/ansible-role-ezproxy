@@ -169,11 +169,16 @@ Activez cette option pour journaliser les unités organisationnelles transmises 
 ```yaml
 ezproxy_shibboleth_log_groups: true
 ezproxy_shibboleth_log_groups_attribute: "urn:mace:dir:attribute-def:ou"
+ezproxy_shibboleth_log_groups_max_values: 5
 ```
 
-À la connexion, EZproxy stocke toutes les valeurs dans `session:shibgroups` en les séparant par `|`. Par exemple, deux unités apparaissent sous la forme `"Faculté des sciences|Bibliothèque universitaire"`. Le rôle ajoute `"%{session:shibgroups}e"` à `LogFormat` et à `LogSPU` si le champ est absent de `ezproxy_log_format`. Cet attribut facultatif ne modifie aucun droit d’accès. Les sessions Shibboleth restent membres de `Default` et le rôle conserve les règles de groupe des bases de données.
+À la connexion, EZproxy compte les valeurs de l’attribut et stocke les cinq premières dans `session:shibgroups` dans l’ordre reçu. Si l’attribut est absent, le champ reste vide. Une valeur unique apparaît telle quelle. Plusieurs valeurs sont séparées par `|`, par exemple `"Faculté des sciences|Bibliothèque universitaire"`.
 
-**Mise à jour** — Supprimez `ezproxy_shibboleth_log_group_map` de votre inventaire. Les journaux contiennent désormais toutes les valeurs transmises, y compris celles qui ne figuraient pas dans cette correspondance. Si vous avez ajouté `%{ezproxy-groups}i` à un format personnalisé pour ces statistiques, remplacez-le par `%{session:shibgroups}e`.
+Pour modifier la limite, donnez à `ezproxy_shibboleth_log_groups_max_values` une valeur entière strictement positive. Le rôle génère une condition par valeur et ignore les valeurs au-delà de cette limite.
+
+Le rôle ajoute `"%{session:shibgroups}e"` à `LogFormat` et à `LogSPU` si le champ est absent de `ezproxy_log_format`. Cet attribut facultatif ne modifie aucun droit d’accès. Les sessions Shibboleth restent membres de `Default` et le rôle conserve les règles de groupe des bases de données.
+
+**Mise à jour** — Supprimez `ezproxy_shibboleth_log_group_map` de votre inventaire. Les journaux peuvent désormais contenir des valeurs qui ne figuraient pas dans cette correspondance. Si vous avez ajouté `%{ezproxy-groups}i` à un format personnalisé pour ces statistiques, remplacez-le par `%{session:shibgroups}e`.
 
 ## Utilisation
 

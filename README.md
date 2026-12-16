@@ -186,11 +186,16 @@ Enable this option to log the organizational units released by your IdP. To log 
 ```yaml
 ezproxy_shibboleth_log_groups: true
 ezproxy_shibboleth_log_groups_attribute: "urn:mace:dir:attribute-def:ou"
+ezproxy_shibboleth_log_groups_max_values: 5
 ```
 
-At login, EZproxy stores all values in `session:shibgroups`, separated by `|`. For example, two units appear as `"Faculty of Engineering|University Library"`. The role appends `"%{session:shibgroups}e"` to both `LogFormat` and `LogSPU` unless `ezproxy_log_format` already contains the field. The attribute is optional and has no effect on access. Shibboleth sessions keep `Default`, and the role leaves database group rules unchanged.
+At login, EZproxy counts the attribute values and stores the first five in `session:shibgroups` in the order received. A missing attribute leaves the field empty. A single value appears as received, and multiple values are separated by `|`, for example `"Faculty of Engineering|University Library"`.
 
-**Upgrading** — Remove `ezproxy_shibboleth_log_group_map` from your inventory. Logs now include all released values, including those absent from the old map. If you added `%{ezproxy-groups}i` to a custom format for these statistics, replace it with `%{session:shibgroups}e`.
+Set `ezproxy_shibboleth_log_groups_max_values` to a positive integer to change the limit. The role generates one conditional lookup per value and omits any values beyond the limit.
+
+The role appends `"%{session:shibgroups}e"` to both `LogFormat` and `LogSPU` unless `ezproxy_log_format` already contains the field. The attribute is optional and has no effect on access. Shibboleth sessions keep `Default`, and the role leaves database group rules unchanged.
+
+**Upgrading** — Remove `ezproxy_shibboleth_log_group_map` from your inventory. Logs can now include values absent from the old map. If you added `%{ezproxy-groups}i` to a custom format for these statistics, replace it with `%{session:shibgroups}e`.
 
 ### EZproxy options
 

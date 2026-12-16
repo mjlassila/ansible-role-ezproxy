@@ -137,6 +137,7 @@ ezproxy_url: "ezproxy.example.com"
 # in "%{session:shibgroups}e". This does not change EZproxy access groups.
 # ezproxy_shibboleth_log_groups: true
 # ezproxy_shibboleth_log_groups_attribute: "urn:mace:dir:attribute-def:ou"
+# ezproxy_shibboleth_log_groups_max_values: 5  # Only the first five values are logged.
 
 # -----------------------------------------------------------------------------
 # Stanzas (fichiers de configuration des bases de données)
