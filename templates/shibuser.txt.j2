@@ -9,9 +9,12 @@ If auth:"{{ attribute }}" ne "";
 If login:loguser eq "";
   Deny login.htm
 Group Default
-{% if ezproxy_shibboleth_log_groups | bool %}
-{% for attribute_value, group_name in ezproxy_shibboleth_log_group_map.items() %}
-If Any(auth:"{{ ezproxy_shibboleth_log_groups_attribute }}", "{{ attribute_value }}");
-  Group +{{ group_name }}
+{% if (ezproxy_shibboleth_enabled | bool) and (ezproxy_shibboleth_log_groups | bool) %}
+{% set groups = 'auth:"' ~ ezproxy_shibboleth_log_groups_attribute ~ '"' %}
+Set session:groupcount = Count({{ groups }})
+Set session:shibgroups = ""
+If session:groupcount > 0; Set session:shibgroups = {{ groups }}[0]
+{% for i in range(1, ezproxy_shibboleth_log_groups_max_values) %}
+If session:groupcount > {{ i }}; Set session:shibgroups = session:shibgroups . "|" . {{ groups }}[{{ i }}]
 {% endfor %}
 {% endif %}

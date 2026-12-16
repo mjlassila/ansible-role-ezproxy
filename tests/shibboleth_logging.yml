@@ -1,0 +1,79 @@
+---
+- name: Test Shibboleth logging without installing EZproxy
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../defaults/main.yml
+  vars:
+    config: "{{ lookup('ansible.builtin.template', '../templates/config.txt.j2') }}"
+    shibuser: "{{ lookup('ansible.builtin.template', '../templates/shibuser.txt.j2') }}"
+    log_field: '"%{session:shibgroups}e"'
+  tasks:
+    - name: Check that both options are required to extend the log format
+      vars:
+        ezproxy_shibboleth_enabled: "{{ item.shibboleth }}"
+        ezproxy_shibboleth_log_groups: "{{ item.logging }}"
+      ansible.builtin.assert:
+        that:
+          - "'session:shibgroups' not in config"
+          - "'session:shibgroups' not in shibuser"
+          - "'session:groupcount' not in shibuser"
+      loop:
+        - { shibboleth: false, logging: true }
+        - { shibboleth: true, logging: false }
+
+    - name: Enable statistical logging with a custom SAML attribute
+      vars:
+        ezproxy_shibboleth_enabled: true
+        ezproxy_shibboleth_idp_url: https://idp.example.org/shibboleth
+        ezproxy_shibboleth_metadata_url: https://idp.example.org/metadata
+        ezproxy_shibboleth_sp_entity_id: https://ezproxy.example.org/shibboleth
+        ezproxy_shibboleth_log_groups: true
+        ezproxy_shibboleth_log_groups_attribute: urn:example:units
+        ezproxy_includefiles: [resources.txt]
+      block:
+        - name: Run preflight without a group map or stanza inspection
+          ansible.builtin.import_tasks: ../tasks/preflight.yml
+
+        - name: Check that each lookup is guarded and separators follow the first value
+          vars:
+            expected_rules: |-
+              Set session:groupcount = Count(auth:"urn:example:units")
+              Set session:shibgroups = ""
+              If session:groupcount > 0; Set session:shibgroups = auth:"urn:example:units"[0]
+              If session:groupcount > 1; Set session:shibgroups = session:shibgroups . "|" . auth:"urn:example:units"[1]
+              If session:groupcount > 2; Set session:shibgroups = session:shibgroups . "|" . auth:"urn:example:units"[2]
+              If session:groupcount > 3; Set session:shibgroups = session:shibgroups . "|" . auth:"urn:example:units"[3]
+              If session:groupcount > 4; Set session:shibgroups = session:shibgroups . "|" . auth:"urn:example:units"[4]
+          ansible.builtin.assert:
+            that:
+              - shibuser.splitlines() | select('search', 'session:') | list == expected_rules.splitlines()
+              - "'Join(' not in shibuser"
+              - shibuser.splitlines() | select('match', '^\s*Group ') | list == ['Group Default']
+              - config is not search('(?m)^\s*Group ')
+              - "'IncludeFile databases/resources.txt' in config"
+              - "'%{ezproxy-groups}i' not in config"
+
+        - name: Check custom limits below and above the default
+          vars:
+            ezproxy_shibboleth_log_groups_max_values: "{{ item }}"
+            rules: "{{ shibuser.splitlines() | select('match', 'If session:groupcount') | list }}"
+          ansible.builtin.assert:
+            that:
+              - rules | length == item
+              - rules[-1].endswith('[' ~ (item - 1) ~ ']')
+              - >-
+                shibuser.count(' . "|" . ') == item - 1
+          loop: [1, 7]
+
+        - name: Check both log formats with automatic and custom field placement
+          vars:
+            ezproxy_log_format: "{{ item }}"
+            expected_format: "{{ item if log_field in item else item ~ ' ' ~ log_field }}"
+          ansible.builtin.assert:
+            that:
+              - "('LogFormat ' ~ expected_format) in config.splitlines()"
+              - "('LogSPU  -strftime ' ~ ezproxy_log_dir ~ '/spu%Y%m.log ' ~ expected_format) in config.splitlines()"
+          loop:
+            - '%h %u'
+            - '%h "%{session:shibgroups}e" %u'

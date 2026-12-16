@@ -162,11 +162,23 @@ Pour activer Shibboleth, définissez `ezproxy_shibboleth_enabled: true`, `ezprox
 
 Par défaut, EZproxy utilise `eduPersonPrincipalName`, puis `uid`, comme identifiant de connexion dans les journaux. Pour ajouter des attributs ou changer leur priorité, définissez `ezproxy_shibboleth_login_attributes` avec leurs valeurs SAML `Name` dans l’ordre souhaité. L’IdP doit transmettre ces attributs à EZproxy. Consultez l’inventaire d’exemple pour les OID.
 
-#### Journalisation des groupes statistiques
+#### Journalisation d’un attribut SAML à des fins statistiques
 
-Activez `ezproxy_shibboleth_log_groups` et associez les valeurs SAML aux noms de groupes EZproxy avec `ezproxy_shibboleth_log_group_map`. L’attribut par défaut est `urn:mace:dir:attribute-def:ou` et peut être modifié avec `ezproxy_shibboleth_log_groups_attribute`.
+Activez cette option pour journaliser les unités organisationnelles transmises par l’IdP. Pour choisir un autre attribut, indiquez son `Name` SAML dans `ezproxy_shibboleth_log_groups_attribute`.
 
-Les sessions Shibboleth restent membres de `Default` et rejoignent les groupes correspondant aux valeurs reçues. Toutes les ressources gérées sont accessibles à chacun des groupes déclarés. Le champ natif `%{ezproxy-groups}i` enregistre les groupes dans les journaux de requêtes et SPU. Utilisez des stanzas sans directives `Group` ni inclusions imbriquées.
+```yaml
+ezproxy_shibboleth_log_groups: true
+ezproxy_shibboleth_log_groups_attribute: "urn:mace:dir:attribute-def:ou"
+ezproxy_shibboleth_log_groups_max_values: 5
+```
+
+À la connexion, EZproxy compte les valeurs de l’attribut et stocke les cinq premières dans `session:shibgroups` dans l’ordre reçu. Si l’attribut est absent, le champ reste vide. Une valeur unique apparaît telle quelle. Plusieurs valeurs sont séparées par `|`, par exemple `"Faculté des sciences|Bibliothèque universitaire"`.
+
+Pour modifier la limite, donnez à `ezproxy_shibboleth_log_groups_max_values` une valeur entière strictement positive. Le rôle génère une condition par valeur et ignore les valeurs au-delà de cette limite.
+
+Le rôle ajoute `"%{session:shibgroups}e"` à `LogFormat` et à `LogSPU` si le champ est absent de `ezproxy_log_format`. Cet attribut facultatif ne modifie aucun droit d’accès. Les sessions Shibboleth restent membres de `Default` et le rôle conserve les règles de groupe des bases de données.
+
+**Mise à jour** — Supprimez `ezproxy_shibboleth_log_group_map` de votre inventaire. Les journaux peuvent désormais contenir des valeurs qui ne figuraient pas dans cette correspondance. Si vous avez ajouté `%{ezproxy-groups}i` à un format personnalisé pour ces statistiques, remplacez-le par `%{session:shibgroups}e`.
 
 ## Utilisation
 
