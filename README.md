@@ -60,6 +60,7 @@ ansible-ezproxy/
 │   ├── setup_binary.yml      # Binary install/update
 │   ├── setup_wskey.yml       # WSKey configuration
 │   ├── setup_service.yml     # systemd service creation
+│   ├── configure_ssl.yml     # Optional HTTPS certificate deployment
 │   └── configure.yml         # Config and stanza deployment
 ├── templates/
 │   ├── ezproxy.service.j2    # Native systemd unit
@@ -89,6 +90,40 @@ A complete example inventory is available in `examples/inventory/`.
 | `ezproxy_ip` | Listening IP (`Interface` directive) | `127.0.0.1` |
 | `ezproxy_port_http` | HTTP port (`LoginPort`) | `80` |
 | `ezproxy_port_https` | HTTPS port (`LoginPortSSL`) | `443` |
+
+### HTTPS certificate
+
+By default the role leaves EZproxy’s `ssl/` directory alone. To manage HTTPS, choose one of the following inventory configurations. Both require a PEM server certificate and a matching private key without a PEM passphrase.
+
+#### Use files already on the EZproxy server
+
+Set all three absolute paths on each managed host. The role checks the files on that host and copies them into EZproxy’s certificate directory. The private key stays on the server. Ansible must be able to read the files, including any symlink targets.
+
+```yaml
+ezproxy_ssl_remote_src: true
+ezproxy_ssl_cert_src: /etc/letsencrypt/live/proxy.uni.edu/cert.pem
+ezproxy_ssl_key_src: /etc/letsencrypt/live/proxy.uni.edu/privkey.pem
+ezproxy_ssl_chain_src: /etc/letsencrypt/live/proxy.uni.edu/chain.pem
+ezproxy_ssl_certificate_number: 2
+```
+
+#### Upload files from the Ansible controller
+
+With `ezproxy_ssl_remote_src: false` (the default), paths refer to the controller. Protect the private key with Ansible Vault (`ansible-vault encrypt ssl/privkey.pem`). The intermediate CA chain is optional for uploads. Omitting it removes any previous `.ca` for the selected number.
+
+```yaml
+ezproxy_ssl_remote_src: false
+ezproxy_ssl_cert_src: "{{ playbook_dir }}/ssl/cert.pem"
+ezproxy_ssl_key_src: "{{ playbook_dir }}/ssl/privkey.pem"
+ezproxy_ssl_chain_src: "{{ playbook_dir }}/ssl/chain.pem"
+ezproxy_ssl_certificate_number: 2
+```
+
+#### Activation and renewal
+
+Choose an unused certificate number for the first deployment (default `1`). The role replaces the selected number’s files under `{{ ezproxy_install_dir }}/ssl/` (`00000002.crt`, `.key` and `.ca` in these examples), sets their mode to `0600` and writes the number to `ssl/active`. For proxy by hostname, cover both the public name and its wildcard, for example `proxy.uni.edu` and `*.proxy.uni.edu`.
+
+Rerun the role after renewal, including automated renewals on the server. EZproxy uses copies of the files. Changes trigger a restart. To stop managing certificates without deleting or deactivating them, set `ezproxy_ssl_remote_src: false` and clear all three paths.
 
 ### F5 BIG-IP load balancing
 

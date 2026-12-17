@@ -1,4 +1,8 @@
 ---
+- name: Configure the HTTPS certificate
+  ansible.builtin.import_tasks: configure_ssl.yml
+  when: ezproxy_ssl_cert_src != ""
+
 - name: Deploy config.txt
   ansible.builtin.template:
     src: config.txt.j2

@@ -1,0 +1,41 @@
+---
+- name: Create the EZproxy SSL directory
+  ansible.builtin.file:
+    path: "{{ ezproxy_install_dir }}/ssl"
+    state: directory
+    owner: "{{ ezproxy_user }}"
+    group: "{{ ezproxy_user }}"
+    mode: "0700"
+
+- name: Install the HTTPS certificate, private key and optional CA chain
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    remote_src: "{{ ezproxy_ssl_remote_src }}"
+    dest: "{{ ezproxy_install_dir }}/ssl/{{ '%08d' | format(ezproxy_ssl_certificate_number) }}.{{ item.ext }}"
+    owner: "{{ ezproxy_user }}"
+    group: "{{ ezproxy_user }}"
+    mode: "0600"
+  loop:
+    - { src: "{{ ezproxy_ssl_cert_src }}", ext: crt }
+    - { src: "{{ ezproxy_ssl_key_src }}", ext: key }
+    - { src: "{{ ezproxy_ssl_chain_src }}", ext: ca }
+  when: item.src != ""
+  no_log: true
+  diff: false
+  notify: ezproxy | Restart EZproxy
+
+- name: Remove a stale CA chain for the selected certificate
+  ansible.builtin.file:
+    path: "{{ ezproxy_install_dir }}/ssl/{{ '%08d' | format(ezproxy_ssl_certificate_number) }}.ca"
+    state: absent
+  when: ezproxy_ssl_chain_src == ""
+  notify: ezproxy | Restart EZproxy
+
+- name: Activate the installed HTTPS certificate
+  ansible.builtin.copy:
+    content: "{{ ezproxy_ssl_certificate_number }}\n"
+    dest: "{{ ezproxy_install_dir }}/ssl/active"
+    owner: "{{ ezproxy_user }}"
+    group: "{{ ezproxy_user }}"
+    mode: "0600"
+  notify: ezproxy | Restart EZproxy

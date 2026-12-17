@@ -6,6 +6,13 @@ ezproxy_ip: "127.0.0.1"
 ezproxy_port_http: 80
 ezproxy_port_https: 443
 
+# Set remote_src to true to read all three PEM files on the managed server.
+ezproxy_ssl_remote_src: false
+ezproxy_ssl_cert_src: ""
+ezproxy_ssl_key_src: ""
+ezproxy_ssl_chain_src: ""
+ezproxy_ssl_certificate_number: 1
+
 # F5 BIG-IP. Set backend-facing addresses only for TLS bridging with X-Forwarded-For.
 ezproxy_f5_enabled: false
 ezproxy_f5_proxy_addresses: []
