@@ -1,0 +1,31 @@
+---
+- name: Test the native EZproxy unit without installing EZproxy
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../defaults/main.yml
+  vars:
+    unit: "{{ lookup('ansible.builtin.template', '../templates/ezproxy.service.j2') }}"
+    config: "{{ lookup('ansible.builtin.template', '../templates/config.txt.j2') }}"
+  tasks:
+    - name: Check that systemd tracks the daemon configured by EZproxy
+      vars:
+        ezproxy_install_dir: /srv/library/ezproxy
+        ezproxy_pid_file: /run/library-proxy.pid
+        ezproxy_user: library
+      ansible.builtin.assert:
+        that:
+          - "'Wants=network-online.target' in unit.splitlines()"
+          - "'After=network-online.target nss-lookup.target' in unit.splitlines()"
+          - "'Restart=on-failure' in unit.splitlines()"
+          - "'RestartSec=3s' in unit.splitlines()"
+          - "'Type=forking' in unit.splitlines()"
+          - "'WorkingDirectory=/srv/library/ezproxy' in unit.splitlines()"
+          - "'PIDFile=/run/library-proxy.pid' in unit.splitlines()"
+          - "'PidFile /run/library-proxy.pid' in config.splitlines()"
+          - "'RunAs library' in config.splitlines()"
+          - >-
+            'ExecStart="/srv/library/ezproxy/ezproxy" start' in unit.splitlines()
+          - >-
+            'ExecStop="/srv/library/ezproxy/ezproxy" stop' in unit.splitlines()
+          - "'WantedBy=multi-user.target' in unit.splitlines()"

@@ -1,22 +1,17 @@
 ---
-- name: Detect the installed EZproxy service
-  ansible.builtin.service_facts:
-
-- name: Register the vendor EZproxy service
-  ansible.builtin.command:
-    argv:
-      - ./ezproxy
-      - -si
-    chdir: "{{ ezproxy_install_dir }}"
-  when: >-
-    'ezproxy.service' not in ansible_facts.services or
-    ansible_facts.services['ezproxy.service'].status | default('') == 'not-found'
-  changed_when: true
-  register: ezproxy_service_registration
+- name: Install the native EZproxy systemd unit
+  ansible.builtin.template:
+    src: ezproxy.service.j2
+    dest: /etc/systemd/system/ezproxy.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: ezproxy_systemd_unit
+  notify: ezproxy | Restart EZproxy
 
 - name: Enable and start EZproxy
   ansible.builtin.systemd:
     name: ezproxy.service
-    daemon_reload: "{{ ezproxy_service_registration is changed }}"
+    daemon_reload: "{{ ezproxy_systemd_unit is changed }}"
     enabled: true
     state: started

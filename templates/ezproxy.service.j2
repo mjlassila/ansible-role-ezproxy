@@ -1,0 +1,17 @@
+[Unit]
+Description=OCLC EZproxy
+Documentation=https://help.oclc.org/Library_Management/EZproxy
+Wants=network-online.target
+After=network-online.target nss-lookup.target
+
+[Service]
+Type=forking
+WorkingDirectory={{ ezproxy_install_dir }}
+PIDFile={{ ezproxy_pid_file }}
+ExecStart="{{ ezproxy_install_dir }}/ezproxy" start
+ExecStop="{{ ezproxy_install_dir }}/ezproxy" stop
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target
