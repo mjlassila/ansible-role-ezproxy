@@ -28,6 +28,13 @@ ezproxy_url: "ezproxy.example.com"
 # ezproxy_port_http: "80"
 # ezproxy_port_https: "443"
 
+# Certificat HTTPS sur le contrôleur / HTTPS certificate on the controller
+# Choisir un numéro libre / Choose an unused certificate number
+# ezproxy_ssl_certificate_number: 2
+# ezproxy_ssl_cert_src: "{{ playbook_dir }}/ssl/cert.pem"
+# ezproxy_ssl_key_src: "{{ playbook_dir }}/ssl/privkey.pem"  # Ansible Vault
+# ezproxy_ssl_chain_src: "{{ playbook_dir }}/ssl/chain.pem"  # facultatif / optional
+
 # -----------------------------------------------------------------------------
 # F5 BIG-IP (optional)
 # -----------------------------------------------------------------------------

@@ -60,6 +60,7 @@ ansible-ezproxy/
 │   ├── setup_binary.yml      # Installation/mise à jour du binaire
 │   ├── setup_wskey.yml       # Configuration de la WSKey
 │   ├── setup_service.yml     # Création du service systemd
+│   ├── configure_ssl.yml     # Déploiement facultatif du certificat HTTPS
 │   └── configure.yml         # Déploiement config et stanzas
 ├── templates/
 │   ├── ezproxy.service.j2    # Unité systemd native
@@ -89,6 +90,23 @@ Un inventaire d'exemple complet est disponible dans `examples/inventory/`.
 | `ezproxy_ip` | Adresse IP d'écoute (directive `Interface`) | `127.0.0.1` |
 | `ezproxy_port_http` | Port HTTP (directive `LoginPort`) | `80` |
 | `ezproxy_port_https` | Port HTTPS (directive `LoginPortSSL`) | `443` |
+
+### Certificat HTTPS
+
+Par défaut, le rôle laisse intact le répertoire `ssl/` d’EZproxy. Pour gérer le certificat présenté sur `ezproxy_port_https`, indiquez les chemins des fichiers PEM sur le contrôleur Ansible.
+
+```yaml
+ezproxy_ssl_cert_src: "{{ playbook_dir }}/ssl/cert.pem"
+ezproxy_ssl_key_src: "{{ playbook_dir }}/ssl/privkey.pem"
+ezproxy_ssl_chain_src: "{{ playbook_dir }}/ssl/chain.pem"
+ezproxy_ssl_certificate_number: 2
+```
+
+Fournissez ensemble le certificat du serveur et sa clé privée correspondante. Utilisez une clé sans phrase secrète PEM et protégez le fichier avec Ansible Vault (`ansible-vault encrypt ssl/privkey.pem`). Pour le proxy par nom d’hôte, couvrez le nom public et ses sous-domaines, par exemple `proxy.uni.edu` et `*.proxy.uni.edu`.
+
+Au premier déploiement, choisissez un numéro de certificat libre (par défaut `1`). Le rôle remplace les fichiers du numéro choisi dans `{{ ezproxy_install_dir }}/ssl/` (`00000002.crt`, `.key` et `.ca` dans cet exemple), applique le mode `0600` et inscrit le numéro dans `ssl/active`. La chaîne de certificats intermédiaires est facultative. Si vous l’omettez, le rôle supprime le fichier `.ca` de ce numéro.
+
+Pour renouveler le certificat, remplacez les fichiers sources et relancez le rôle avec le même numéro. En cas de changement, le rôle redémarre EZproxy. Videz les trois chemins pour arrêter la gestion des certificats sans les supprimer ni les désactiver.
 
 ### Répartition de charge avec F5 BIG-IP
 
