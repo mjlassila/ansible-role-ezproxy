@@ -36,20 +36,6 @@
         - "'ezproxy.service' in ansible_facts.services"
         - ansible_facts.services['ezproxy.service'].status | default('') != 'not-found'
 
-    - name: Stop a legacy EZproxy process without a registered systemd unit
-      ansible.builtin.command:
-        argv:
-          - ./ezproxy
-          - stop
-        chdir: "{{ ezproxy_install_dir }}"
-      register: ezproxy_stop
-      changed_when: ezproxy_stop.rc == 0
-      # Legacy EZproxy stop can return a nonzero exit code when already stopped.
-      failed_when: false
-      when:
-        - ezproxy_bin_stat.stat.exists
-        - "'ezproxy.service' not in ansible_facts.services or ansible_facts.services['ezproxy.service'].status | default('') == 'not-found'"
-
     - name: Replace the installed binary
       ansible.builtin.copy:
         src: "{{ ezproxy_staged_binary.path }}"

@@ -1,6 +1,6 @@
 ---
 - name: ezproxy | Restart EZproxy
   ansible.builtin.systemd:
-    name: "ezproxy"
+    name: ezproxy.service
     state: restarted
     enabled: true

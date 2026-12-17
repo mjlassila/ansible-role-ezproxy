@@ -27,6 +27,8 @@ Rôle Ansible pour installer, mettre à jour et configurer **EZproxy (self-hoste
 
 ## Installation
 
+Le rôle gère les nouvelles installations et leurs mises à jour via l’unité systemd native `/etc/systemd/system/ezproxy.service`. En cas de défaillance, systemd attend trois secondes avant de relancer EZproxy. La migration depuis SysV n’est pas prise en charge.
+
 ```bash
 ansible-galaxy install gmanaud.ezproxy
 ```
@@ -60,6 +62,7 @@ ansible-ezproxy/
 │   ├── setup_service.yml     # Création du service systemd
 │   └── configure.yml         # Déploiement config et stanzas
 ├── templates/
+│   ├── ezproxy.service.j2    # Unité systemd native
 │   ├── config.txt.j2         # Template config.txt
 │   └── user.txt.j2           # Template user.txt
 ├── examples/
