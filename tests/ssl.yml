@@ -95,6 +95,90 @@
             that:
               - (ssl_dir ~ '/00000042.ca') is not exists
               - restarts | int == 2
+
+        - name: Use certificate files already installed on the server
+          vars:
+            ezproxy_ssl_remote_src: true
+            ezproxy_ssl_certificate_number: 43
+            ezproxy_ssl_key_src: "{{ sandbox.path }}/privkey.pem"
+          block:
+            - name: Simulate a certificate manager's symlink
+              ansible.builtin.file:
+                src: "{{ sandbox.path }}/key.pem"
+                dest: "{{ ezproxy_ssl_key_src }}"
+                state: link
+
+            - name: Require the server chain path
+              block:
+                - ansible.builtin.import_tasks: ../tasks/preflight.yml
+                  vars:
+                    ezproxy_ssl_chain_src: ""
+                - ansible.builtin.fail:
+                    msg: Accepted a missing server chain path
+              rescue:
+                - ansible.builtin.assert:
+                    that: ansible_failed_task.name is search('Require absolute server paths')
+
+            - name: Reject a mismatched server key
+              block:
+                - ansible.builtin.import_tasks: ../tasks/preflight.yml
+                  vars:
+                    ezproxy_ssl_key_src: "{{ sandbox.path }}/wrong.pem"
+                - ansible.builtin.fail:
+                    msg: Accepted a mismatched server key
+              rescue:
+                - ansible.builtin.assert:
+                    that: ansible_failed_task.name == 'Report invalid HTTPS certificate files'
+
+            - ansible.builtin.import_tasks: ../tasks/preflight.yml
+            - ansible.builtin.import_tasks: ../tasks/configure_ssl.yml
+            - ansible.builtin.meta: flush_handlers
+
+            - name: Inspect the server key copy
+              ansible.builtin.stat:
+                path: "{{ ssl_dir }}/00000043.key"
+              register: server_key
+
+            - name: Check server files, key permissions and activation
+              ansible.builtin.assert:
+                that:
+                  - lookup('file', ssl_dir ~ '/active') | int == 43
+                  - lookup('file', ssl_dir ~ '/00000043.crt') == lookup('file', ezproxy_ssl_cert_src)
+                  - lookup('file', ssl_dir ~ '/00000043.ca') == lookup('file', ezproxy_ssl_chain_src)
+                  - server_key.stat.isreg and server_key.stat.mode == '0600'
+                  - ezproxy_ssl_key_src is link
+                  - server_key.stat.checksum == installed_key.stat.checksum
+                  - restarts | int == 3
+
+            - ansible.builtin.import_tasks: ../tasks/configure_ssl.yml
+            - ansible.builtin.meta: flush_handlers
+            - name: Unchanged server files should not trigger a restart
+              ansible.builtin.assert:
+                that: restarts | int == 3
+
+            - name: Renew the server certificate using its existing key
+              ansible.builtin.command:
+                argv:
+                  - openssl
+                  - req
+                  - -x509
+                  - -key
+                  - "{{ ezproxy_ssl_key_src }}"
+                  - -subj
+                  - /CN=cert.example.org
+                  - -days
+                  - "2"
+                  - -out
+                  - "{{ ezproxy_ssl_cert_src }}"
+
+            - ansible.builtin.import_tasks: ../tasks/preflight.yml
+            - ansible.builtin.import_tasks: ../tasks/configure_ssl.yml
+            - ansible.builtin.meta: flush_handlers
+            - name: Verify the renewed certificate and restart
+              ansible.builtin.assert:
+                that:
+                  - lookup('file', ssl_dir ~ '/00000043.crt') == lookup('file', ezproxy_ssl_cert_src)
+                  - restarts | int == 4
       always:
         - name: Delete test files
           ansible.builtin.file:

@@ -11,11 +11,14 @@
       Variables ezproxy_url and ezproxy_install_dir must be defined and non-empty.
 
 - name: Validate HTTPS certificate settings
-  when: ezproxy_ssl_cert_src != "" or ezproxy_ssl_key_src != "" or ezproxy_ssl_chain_src != ""
+  when: >-
+    ezproxy_ssl_remote_src | bool or ezproxy_ssl_cert_src != "" or
+    ezproxy_ssl_key_src != "" or ezproxy_ssl_chain_src != ""
   block:
     - name: Require a certificate and key for a numbered EZproxy certificate
       ansible.builtin.assert:
         that:
+          - ezproxy_ssl_remote_src is boolean
           - ezproxy_ssl_cert_src is string and ezproxy_ssl_cert_src | trim | length > 0
           - ezproxy_ssl_key_src is string and ezproxy_ssl_key_src | trim | length > 0
           - ezproxy_ssl_chain_src is string
@@ -23,9 +26,40 @@
           - 1 <= ezproxy_ssl_certificate_number <= 99999999
         fail_msg: Set both ezproxy_ssl_cert_src and ezproxy_ssl_key_src and choose a certificate number from 1 to 99999999.
 
+    - name: Require absolute server paths for the certificate, private key and chain
+      ansible.builtin.assert:
+        that:
+          - ezproxy_ssl_cert_src.startswith('/')
+          - ezproxy_ssl_key_src.startswith('/')
+          - ezproxy_ssl_chain_src.startswith('/')
+        fail_msg: Set ezproxy_ssl_cert_src, ezproxy_ssl_key_src and ezproxy_ssl_chain_src to absolute paths on the EZproxy server.
+      when: ezproxy_ssl_remote_src
+
     - name: Validate the PEM files without logging private key material
       block:
-        - name: Check the PEM files and key pair before replacing any certificate files
+        - name: Check the installed certificate, key pair and chain on the server
+          when: ezproxy_ssl_remote_src
+          ansible.builtin.command:
+            argv:
+              - "{{ ansible_facts.python.executable | default('/usr/bin/python3') }}"
+              - -c
+              - |
+                import ssl
+                import sys
+
+                context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+                context.load_cert_chain(sys.argv[1], sys.argv[2], password=lambda: '')
+                context.load_verify_locations(cafile=sys.argv[3])
+              - "{{ ezproxy_ssl_cert_src }}"
+              - "{{ ezproxy_ssl_key_src }}"
+              - "{{ ezproxy_ssl_chain_src }}"
+            expand_argument_vars: "{{ false if ansible_version.full is version('2.16', '>=') else omit }}"
+          changed_when: false
+          check_mode: false
+          no_log: true
+
+        - name: Check the PEM files and key pair on the controller before upload
+          when: not ezproxy_ssl_remote_src
           ansible.builtin.command:
             argv:
               - "{{ ansible_playbook_python }}"
@@ -34,16 +68,18 @@
                 import json
                 import sys
                 from cryptography import x509
+                from cryptography.hazmat.backends import default_backend
                 from cryptography.hazmat.primitives import serialization
 
                 cert, key, chain = json.load(sys.stdin)
-                leaf = x509.load_pem_x509_certificate(cert.encode())
-                private = serialization.load_pem_private_key(key.encode(), password=None)
+                backend = default_backend()
+                leaf = x509.load_pem_x509_certificate(cert.encode(), backend)
+                private = serialization.load_pem_private_key(key.encode(), password=None, backend=backend)
                 fmt = (serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
                 if leaf.public_key().public_bytes(*fmt) != private.public_key().public_bytes(*fmt):
                     sys.exit(1)
                 if chain is not None:
-                    x509.load_pem_x509_certificate(chain.encode())
+                    x509.load_pem_x509_certificate(chain.encode(), backend)
             stdin: >-
               {{ [lookup('ansible.builtin.file', ezproxy_ssl_cert_src),
                   lookup('ansible.builtin.file', ezproxy_ssl_key_src),
@@ -57,9 +93,9 @@
         - name: Report invalid HTTPS certificate files
           ansible.builtin.fail:
             msg: >-
-              Check that the controller can read and decrypt the PEM files, the private key
-              has no passphrase and matches the certificate, and the optional chain contains
-              PEM certificates.
+              Check that the {{ 'server' if ezproxy_ssl_remote_src else 'controller' }} can read
+              the PEM files, the private key has no passphrase and matches the certificate,
+              and the supplied chain contains PEM certificates.
 
 - name: Validate F5 backend-facing proxy addresses
   when: ezproxy_f5_enabled | bool

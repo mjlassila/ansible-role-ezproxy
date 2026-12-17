@@ -28,8 +28,16 @@ ezproxy_url: "ezproxy.example.com"
 # ezproxy_port_http: "80"
 # ezproxy_port_https: "443"
 
-# Certificat HTTPS sur le contrôleur / HTTPS certificate on the controller
-# Choisir un numéro libre / Choose an unused certificate number
+# Choisir une seule source et un numéro libre / Choose one source and an unused number
+# Fichiers déjà sur le serveur / Files already on the server
+# ezproxy_ssl_remote_src: true
+# ezproxy_ssl_cert_src: /etc/letsencrypt/live/proxy.uni.edu/cert.pem
+# ezproxy_ssl_key_src: /etc/letsencrypt/live/proxy.uni.edu/privkey.pem
+# ezproxy_ssl_chain_src: /etc/letsencrypt/live/proxy.uni.edu/chain.pem
+# ezproxy_ssl_certificate_number: 2
+
+# Ou envoi depuis le contrôleur / Or upload from the controller
+# ezproxy_ssl_remote_src: false
 # ezproxy_ssl_certificate_number: 2
 # ezproxy_ssl_cert_src: "{{ playbook_dir }}/ssl/cert.pem"
 # ezproxy_ssl_key_src: "{{ playbook_dir }}/ssl/privkey.pem"  # Ansible Vault

@@ -6,7 +6,8 @@ ezproxy_ip: "127.0.0.1"
 ezproxy_port_http: 80
 ezproxy_port_https: 443
 
-# Optional PEM files on the Ansible controller. Empty paths leave ssl/ unmanaged.
+# Set remote_src to true to read all three PEM files on the managed server.
+ezproxy_ssl_remote_src: false
 ezproxy_ssl_cert_src: ""
 ezproxy_ssl_key_src: ""
 ezproxy_ssl_chain_src: ""

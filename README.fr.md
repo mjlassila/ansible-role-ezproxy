@@ -93,20 +93,37 @@ Un inventaire d'exemple complet est disponible dans `examples/inventory/`.
 
 ### Certificat HTTPS
 
-Par défaut, le rôle laisse intact le répertoire `ssl/` d’EZproxy. Pour gérer le certificat présenté sur `ezproxy_port_https`, indiquez les chemins des fichiers PEM sur le contrôleur Ansible.
+Par défaut, le rôle laisse intact le répertoire `ssl/` d’EZproxy. Pour gérer HTTPS, choisissez une des configurations d’inventaire suivantes. Les deux nécessitent un certificat serveur PEM et la clé privée correspondante sans phrase secrète PEM.
+
+#### Utiliser des fichiers déjà présents sur le serveur EZproxy
+
+Indiquez les trois chemins absolus sur chaque serveur géré. Le rôle vérifie les fichiers sur ce serveur puis les copie dans le répertoire des certificats d’EZproxy. La clé privée reste sur le serveur. Ansible doit pouvoir lire les fichiers, y compris les cibles des liens symboliques.
 
 ```yaml
+ezproxy_ssl_remote_src: true
+ezproxy_ssl_cert_src: /etc/letsencrypt/live/proxy.uni.edu/cert.pem
+ezproxy_ssl_key_src: /etc/letsencrypt/live/proxy.uni.edu/privkey.pem
+ezproxy_ssl_chain_src: /etc/letsencrypt/live/proxy.uni.edu/chain.pem
+ezproxy_ssl_certificate_number: 2
+```
+
+#### Envoyer les fichiers depuis le contrôleur Ansible
+
+Avec `ezproxy_ssl_remote_src: false` (valeur par défaut), les chemins désignent des fichiers du contrôleur. Protégez la clé privée avec Ansible Vault (`ansible-vault encrypt ssl/privkey.pem`). La chaîne de certificats intermédiaires est facultative pour l’envoi. Si vous l’omettez, le rôle supprime le fichier `.ca` du numéro choisi.
+
+```yaml
+ezproxy_ssl_remote_src: false
 ezproxy_ssl_cert_src: "{{ playbook_dir }}/ssl/cert.pem"
 ezproxy_ssl_key_src: "{{ playbook_dir }}/ssl/privkey.pem"
 ezproxy_ssl_chain_src: "{{ playbook_dir }}/ssl/chain.pem"
 ezproxy_ssl_certificate_number: 2
 ```
 
-Fournissez ensemble le certificat du serveur et sa clé privée correspondante. Utilisez une clé sans phrase secrète PEM et protégez le fichier avec Ansible Vault (`ansible-vault encrypt ssl/privkey.pem`). Pour le proxy par nom d’hôte, couvrez le nom public et ses sous-domaines, par exemple `proxy.uni.edu` et `*.proxy.uni.edu`.
+#### Activation et renouvellement
 
-Au premier déploiement, choisissez un numéro de certificat libre (par défaut `1`). Le rôle remplace les fichiers du numéro choisi dans `{{ ezproxy_install_dir }}/ssl/` (`00000002.crt`, `.key` et `.ca` dans cet exemple), applique le mode `0600` et inscrit le numéro dans `ssl/active`. La chaîne de certificats intermédiaires est facultative. Si vous l’omettez, le rôle supprime le fichier `.ca` de ce numéro.
+Au premier déploiement, choisissez un numéro de certificat libre (par défaut `1`). Le rôle remplace les fichiers du numéro choisi dans `{{ ezproxy_install_dir }}/ssl/` (`00000002.crt`, `.key` et `.ca` dans ces exemples), applique le mode `0600` et inscrit le numéro dans `ssl/active`. Pour le proxy par nom d’hôte, couvrez le nom public et ses sous-domaines, par exemple `proxy.uni.edu` et `*.proxy.uni.edu`.
 
-Pour renouveler le certificat, remplacez les fichiers sources et relancez le rôle avec le même numéro. En cas de changement, le rôle redémarre EZproxy. Videz les trois chemins pour arrêter la gestion des certificats sans les supprimer ni les désactiver.
+Relancez le rôle après chaque renouvellement, y compris les renouvellements automatiques sur le serveur. EZproxy utilise des copies des fichiers. En cas de changement, le rôle redémarre EZproxy. Pour arrêter la gestion des certificats sans les supprimer ni les désactiver, définissez `ezproxy_ssl_remote_src: false` et videz les trois chemins.
 
 ### Répartition de charge avec F5 BIG-IP
 
